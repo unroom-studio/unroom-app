@@ -1,3 +1,4 @@
+import { Login, watchAccount, signOut } from "./Account";
 import React, { useState, useEffect, useRef } from "react";
 import {
   Alert,
@@ -101,9 +102,14 @@ function Shell() {
       fail(true);
     }
   }
-  useEffect(() => {
-    void load("guest");
-  }, []);
+  useEffect(
+    () =>
+      watchAccount((user) => {
+        void load(user);
+        route([user === "guest" ? "시작" : "홈"]);
+      }),
+    [],
+  );
   useEffect(() => {
     const h = BackHandler.addEventListener("hardwareBackPress", () => {
       if (page === "게임") return false;
@@ -316,12 +322,7 @@ function Shell() {
           </View>
         );
       case "로그인":
-        return (
-          <>
-            {txt("로그인 연결을 준비하고 있어요.")}
-            {button("게스트로 둘러보기", home)}
-          </>
-        );
+        return <Login guest={home} dark={dark} />;
       case "홈":
         return (
           <>
@@ -480,7 +481,9 @@ function Shell() {
               22,
               true,
             )}
-            {guest && button("로그인 또는 회원가입", () => go("로그인"))}
+            {guest
+              ? button("로그인 또는 회원가입", () => go("로그인"))
+              : button("로그아웃", () => void signOut(), false)}
             {row("프로필 편집", () => {
               edit(data.name);
               go("프로필 편집");
