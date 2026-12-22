@@ -72,8 +72,12 @@ function mount(t, Game = Night) {
     (tree.root.findAllByType("modal")[0] || tree.root).findAllByType(
       "Pressable",
     );
-  const label = (b) =>
-    b.props.accessibilityLabel || b.findAllByType("Text")[0]?.props.children;
+  const label = (b) => {
+    const value = b.findAllByType("Text")[0]?.props.children;
+    return ["▲", "▼", "●", "○"].includes(value)
+      ? value
+      : b.props.accessibilityLabel || value;
+  };
   const hit = (key, n = 0) => {
     const b =
       buttons().filter((b) => label(b) === key)[n] ||
@@ -355,6 +359,14 @@ for (const platform of ["ios", "android"])
   test(
     platform + " · 소등 새 게임과 이어하기에서 입장 전 안내 확인",
     async (t) => {
+      let systemMotion;
+      native["react-native"].AccessibilityInfo = {
+        isReduceMotionEnabled: async () => false,
+        addEventListener: (_, fn) => {
+          systemMotion = fn;
+          return { remove() {} };
+        },
+      };
       const db = new Map();
       let confirmRestart;
       native["react-native"].Alert = {
@@ -431,7 +443,7 @@ for (const platform of ["ios", "android"])
         "확인하고 입장",
         "눈을 뜬다",
         "주울까?",
-        "☰",
+        "게임 메뉴",
         "저장하고 나가기",
         "이어서 플레이",
         "돌아가기",
@@ -458,6 +470,15 @@ for (const platform of ["ios", "android"])
       );
       await hit("돌아가기");
       await hit("이어서 플레이");
+      const motion = () =>
+        tree.root
+          .findAllByType("Switch")
+          .find((x) => x.props.accessibilityLabel === "화면 흔들림").props;
+      await act(async () => systemMotion(true));
+      assert.equal(motion().value, false);
+      assert.equal(motion().disabled, true);
+      await act(async () => systemMotion(false));
+      assert.equal(motion().value, true);
       for (const sw of tree.root.findAllByType("Switch"))
         await act(async () => sw.props.onValueChange(false));
       await hit("확인하고 입장");
@@ -469,7 +490,7 @@ for (const platform of ["ios", "android"])
           .findAllByType("Text")
           .some((t) => t.props.children === "307호 입원 병실"),
       );
-      await hit("☰");
+      await hit("게임 메뉴");
       await hit("저장하고 나가기");
       act(() => tree.unmount());
       const key = "player-v1:guest",
