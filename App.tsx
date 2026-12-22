@@ -119,6 +119,12 @@ function Shell() {
       const raw = await AsyncStorage.getItem("player-v1:" + user);
       const prefs = await AsyncStorage.getItem("options-v1");
       const profile = { ...empty(), ...JSON.parse(raw || "{}") };
+      if (!raw && user !== "guest" && client) {
+        const session = (await client.auth.getSession()).data.session;
+        const nick = session?.user.user_metadata?.nickname;
+        if (session?.user.id === user && typeof nick === "string")
+          profile.name = nick.slice(0, 18);
+      }
       if (
         !Array.isArray(profile.likes) ||
         !Array.isArray(profile.history) ||
@@ -220,7 +226,11 @@ function Shell() {
           accessibilityState={{ selected: sel === x }}
           onPress={() => set(x)}
           style={{
-            paddingHorizontal: 15,
+            paddingHorizontal: 11,
+            flexGrow: 1,
+            alignItems: "center",
+            borderWidth: 1,
+            borderColor: x === sel ? fg : line,
             minHeight: 44,
             justifyContent: "center",
             borderRadius: 12,
@@ -244,6 +254,8 @@ function Shell() {
       {txt(label)}
       <Switch
         accessibilityLabel={label}
+        trackColor={{ false: line, true: fg }}
+        thumbColor={bg}
         value={settings[key]}
         onValueChange={(v) => config({ [key]: v })}
       />
@@ -284,26 +296,58 @@ function Shell() {
       .filter((t) => data.saves[t.id])
       .sort((a, b) => data.saves[b.id].updated - data.saves[a.id].updated)[0];
   const lead = last || games[0] || catalog[0];
+  const [level, setLevel] = useState("전체"),
+    [duration, setDuration] = useState("전체");
+  const reset = () => {
+    setLevel("전체");
+    setDuration("전체");
+    filter("전체");
+    search("");
+    order(false);
+  };
+  const matches = catalog.filter(
+    (t) =>
+      (genre === "전체" || genre === t.genre) &&
+      (level === "전체" || level === t.level) &&
+      (duration === "전체" ||
+        (duration === "30분 이하" ? t.minutes <= 30 : t.minutes >= 31)) &&
+      (t.name + t.genre).replace(/\s/g, "").includes(query.replace(/\s/g, "")),
+  );
+  if (sort) matches.sort((a, b) => a.minutes - b.minutes);
   const tile = (t: Theme, wide = false) => (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={t.name}
       onPress={() => show(t)}
       key={t.id}
-      style={{ width: wide ? "100%" : "48%", gap: 7, marginBottom: 12 }}
+      style={{ width: wide ? "100%" : "48%", marginBottom: wide ? 0 : 18 }}
     >
       <Image
         source={t.image}
         style={{
           width: "100%",
-          aspectRatio: wide ? 1.45 : 1.16,
-          borderRadius: 16,
+          aspectRatio: wide ? 1.45 : page === "홈" ? 1.23 : 1,
+          borderRadius: wide ? 16 : 12,
+          marginBottom: wide ? 12 : 8,
         }}
       />
-      {txt([t.genre, t.level, t.minutes + "분"].join(" · "), 13, false, sub)}
-      {txt(t.name, wide ? 22 : 16, true)}
-      {data.saves[t.id]
-        ? txt("진행 중 · " + data.saves[t.id].room, 13, false, sub)
-        : null}
+      {wide &&
+        txt([t.genre, t.level, t.minutes + "분"].join(" · "), 14, false, sub)}
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginTop: wide ? 6 : 0,
+        }}
+      >
+        {txt(t.name, wide ? 28 : 18, true)}
+        {wide && icon("chevron-forward", 21, sub)}
+      </View>
+      {!wide &&
+        txt([t.genre, t.level, t.minutes + "분"].join(" · "), 13, false, sub)}
+      {data.saves[t.id] &&
+        txt("진행 중 · " + data.saves[t.id].room, 13, false, sub)}
     </Pressable>
   );
   const grid = (ts: Theme[], message: string) => (
@@ -346,99 +390,257 @@ function Shell() {
     switch (page) {
       case "시작":
         return (
-          <View style={{ gap: 16, paddingTop: 48 }}>
-            <Image
-              source={require("./unroom.png")}
-              style={{ width: 82, height: 82, borderRadius: 19 }}
-            />
-            {txt("UNROOM", 38, true)}
-            {txt("언룸에 오신 걸 환영해요", 24, true)}
-            {txt("플레이 기록은 이 기기에 저장됩니다.", 15, false, sub)}
-            <View style={{ height: 56 }} />
-            {button("게스트로 둘러보기", home)}
-            {client &&
-              button("로그인 또는 회원가입", () => go("로그인"), false)}
-            <PolicyLinks ink={sub} />
+          <View style={{ flexGrow: 1 }}>
+            <View
+              style={{
+                flex: 1,
+                minHeight: 245,
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 25,
+              }}
+            >
+              <Image
+                source={require("./unroom.png")}
+                style={{ width: 128, height: 128, borderRadius: 30 }}
+              />
+              {txt("UNROOM", 44, true)}
+            </View>
+            {client ? (
+              <>
+                {button("로그인", () => go("로그인"))}
+                <Pressable
+                  onPress={() => go("회원가입")}
+                  style={{ alignItems: "center", padding: 15 }}
+                >
+                  {txt("회원가입", 16, true)}
+                </Pressable>
+              </>
+            ) : (
+              button("게스트로 둘러보기", home)
+            )}
+            {!client && <PolicyLinks ink={sub} />}
           </View>
         );
+      case "회원가입":
       case "로그인":
-        return <Login guest={home} dark={dark} />;
+        return <Login signup={page === "회원가입"} guest={home} dark={dark} />;
       case "홈":
         return (
           <>
             <View
               style={{
                 flexDirection: "row",
+                gap: 9,
                 alignItems: "center",
-                justifyContent: "space-between",
+                minHeight: 44,
               }}
             >
-              {txt("UNROOM", 23, true)}
+              <Image
+                source={require("./unroom.png")}
+                style={{ width: 34, height: 34, borderRadius: 8 }}
+              />
+              <View style={{ flex: 1 }}>{txt("UNROOM", 23, true)}</View>
               <Pressable
                 hitSlop={12}
                 accessibilityLabel="검색"
                 onPress={() => route(["탐색"])}
               >
-                {icon("search-outline")}
+                {icon("search-outline", 25, sub)}
               </Pressable>
             </View>
-            {txt(last ? "이어서 플레이" : "오늘의 추천", 25, true)}
+            {txt(last ? "이어서 플레이" : "오늘의 추천", 28, true)}
             {tile(lead, true)}
-            {row("전체 테마", () => route(["탐색"]), "전체 보기")}
+            <View
+              style={{
+                borderTopWidth: 1,
+                borderColor: line,
+                paddingTop: 14,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              {txt("새로운 테마", 21, true)}
+              <Pressable hitSlop={10} onPress={() => route(["탐색"])}>
+                {txt("전체 보기", 15, true, sub)}
+              </Pressable>
+            </View>
             {grid(
               catalog.filter((t) => t !== lead),
               "",
             )}
           </>
         );
-      case "탐색": {
-        const list = catalog.filter(
-          (t) =>
-            (genre === "전체" || t.genre === genre) &&
-            (t.name + t.genre)
-              .replace(/\s/g, "")
-              .includes(query.trim().replace(/\s/g, "")),
-        );
-        if (sort) list.sort((a, b) => a.minutes - b.minutes);
+      case "테마 필터":
         return (
           <>
-            {field("테마 이름, 장르 검색", query, search)}
+            {txt("테마 필터", 28, true)}
+            {txt("장르", 14, false, sub)}
             {chips(["전체", "공포", "판타지", "드라마"], genre, filter)}
-            {row(
-              "테마 " + list.length + "개",
-              () => order(!sort),
+            {txt("난이도", 14, false, sub)}
+            {chips(["전체", "쉬움", "보통", "어려움"], level, setLevel)}
+            {txt("예상 플레이 시간", 14, false, sub)}
+            {chips(["전체", "30분 이하", "31분 이상"], duration, setDuration)}
+            {txt("정렬", 14, false, sub)}
+            {chips(
+              ["기본순", "짧은 시간순"],
               sort ? "짧은 시간순" : "기본순",
+              (v) => order(v === "짧은 시간순"),
             )}
-            {grid(list, "검색 결과가 없어요.")}
-            {!list.length &&
-              button(
-                "필터 초기화",
-                () => {
-                  search("");
-                  filter("전체");
-                },
-                false,
+            <View style={{ flex: 1 }} />
+            <View
+              style={{ flexDirection: "row", gap: 12, alignItems: "center" }}
+            >
+              <Pressable style={{ padding: 15 }} onPress={reset}>
+                {txt("초기화")}
+              </Pressable>
+              <View style={{ flex: 1 }}>
+                {button("테마 " + matches.length + "개 보기", back)}
+              </View>
+            </View>
+          </>
+        );
+      case "탐색":
+        return (
+          <>
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 14 }}
+            >
+              <View
+                style={{
+                  flex: 1,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  borderRadius: 12,
+                  backgroundColor: dark ? card : "#efeeeb",
+                  paddingHorizontal: 12,
+                  gap: 8,
+                }}
+              >
+                {icon("search-outline", 22, sub)}
+                <TextInput
+                  accessibilityLabel="테마 검색"
+                  value={query}
+                  onChangeText={search}
+                  placeholder="테마 이름, 장르 검색"
+                  placeholderTextColor={sub}
+                  style={{ flex: 1, minHeight: 48, color: fg, fontSize: 15 }}
+                />
+                {!!query && (
+                  <Pressable
+                    accessibilityLabel="검색어 지우기"
+                    onPress={() => search("")}
+                  >
+                    {icon("close-circle", 20, sub)}
+                  </Pressable>
+                )}
+              </View>
+              <Pressable
+                hitSlop={9}
+                accessibilityLabel="필터"
+                onPress={() => go("테마 필터")}
+              >
+                {icon("options-outline", 27)}
+              </Pressable>
+            </View>
+            {chips(["전체", "공포", "판타지", "드라마"], genre, filter)}
+            <View
+              style={{
+                flexDirection: "row",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              {txt(
+                matches.length === catalog.length
+                  ? "전체 테마"
+                  : "검색 결과 " + matches.length + "개",
+                19,
+                true,
               )}
+              <Pressable hitSlop={10} onPress={() => go("테마 필터")}>
+                {txt((sort ? "짧은 시간순" : "기본순") + " ▾", 14, false, sub)}
+              </Pressable>
+            </View>
+            {grid(matches, "검색 결과가 없어요.")}
+            {(!matches.length || level !== "전체" || duration !== "전체") &&
+              button("필터 초기화", reset, false)}
+          </>
+        );
+      case "보관함": {
+        const savedList = catalog.filter((t) =>
+          shelf === "저장" ? data.likes.includes(t.id) : !!data.saves[t.id],
+        );
+        return (
+          <>
+            <View style={{ flexDirection: "row" }}>
+              {["저장", "진행 중"].map((k) => (
+                <Pressable
+                  key={k}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: shelf === k }}
+                  onPress={() => section(k)}
+                  style={{
+                    flex: 1,
+                    alignItems: "center",
+                    padding: 12,
+                    borderBottomWidth: 2,
+                    borderColor: shelf === k ? fg : line,
+                  }}
+                >
+                  {txt(
+                    k === "저장" ? "저장한 테마" : k,
+                    16,
+                    k === shelf,
+                    shelf === k ? fg : sub,
+                  )}
+                </Pressable>
+              ))}
+            </View>
+            {savedList.length ? (
+              grid(savedList, "")
+            ) : (
+              <View style={{ alignItems: "center", gap: 16, paddingTop: 90 }}>
+                <View
+                  style={{
+                    backgroundColor: dark ? card : "#efeeeb",
+                    padding: 22,
+                    borderRadius: 44,
+                  }}
+                >
+                  {icon(
+                    shelf === "저장" ? "bookmark-outline" : "time-outline",
+                    28,
+                  )}
+                </View>
+                {txt(
+                  shelf === "저장"
+                    ? "아직 저장한 테마가 없어요"
+                    : "진행 중인 게임이 없어요",
+                  21,
+                  true,
+                )}
+                <Text
+                  style={{
+                    textAlign: "center",
+                    color: sub,
+                    fontSize: 15,
+                    lineHeight: 23,
+                  }}
+                >
+                  {shelf === "저장"
+                    ? "마음에 드는 테마를 저장하고\n나중에 플레이해 보세요."
+                    : "테마를 시작하면 여기서 이어갈 수 있어요."}
+                </Text>
+                <View style={{ marginTop: 46, width: "74%" }}>
+                  {button("테마 둘러보기", () => route(["탐색"]), false)}
+                </View>
+              </View>
+            )}
           </>
         );
       }
-      case "보관함":
-        return (
-          <>
-            {chips(["저장", "진행 중"], shelf, section)}
-            {grid(
-              catalog.filter((t) =>
-                shelf === "저장"
-                  ? data.likes.includes(t.id)
-                  : !!data.saves[t.id],
-              ),
-              shelf === "저장"
-                ? "저장한 테마가 없어요."
-                : "진행 중인 게임이 없어요.",
-            )}
-            {button("테마 탐색", () => route(["탐색"]), false)}
-          </>
-        );
       case "테마 정보":
         return (
           <>
@@ -448,13 +650,37 @@ function Shell() {
             />
             {txt(theme.genre, 14, false, sub)}
             {txt(theme.name, 27, true)}
-            {txt(
-              "예상 시간  " + theme.minutes + "분     난이도  " + theme.level,
-              16,
-              true,
-            )}
+            <View
+              style={{
+                flexDirection: "row",
+                borderWidth: 1,
+                borderColor: line,
+                borderRadius: 12,
+                padding: 14,
+                backgroundColor: card,
+              }}
+            >
+              {[
+                ["예상 시간", theme.minutes + "분"],
+                ["난이도", theme.level],
+              ].map(([label, value], i) => (
+                <View
+                  key={label}
+                  style={{
+                    flex: 1,
+                    paddingHorizontal: 12,
+                    borderColor: line,
+                    borderLeftWidth: i,
+                  }}
+                >
+                  {txt(label, 13, false, sub)}
+                  {txt(value, 18, true)}
+                </View>
+              ))}
+            </View>
             {txt("스토리", 19, true)}
             {txt(theme.story)}
+            <View style={{ flex: 1 }} />
             {Game ? (
               <>
                 {saved && button("이어서 플레이", () => launch(true))}
@@ -477,11 +703,6 @@ function Shell() {
             ) : (
               txt("출시 준비 중", 16, true, sub)
             )}
-            {button(
-              like ? "보관함에서 삭제" : "보관함에 저장",
-              remember,
-              false,
-            )}
             {data.history.some((h) => h.id === id) &&
               row("나의 감상", () => {
                 edit(data.reviews[id] || "");
@@ -493,11 +714,29 @@ function Shell() {
       case "플레이 준비":
         return (
           <>
-            {icon(id === "night" ? "warning-outline" : "headset-outline", 38)}
             {txt(theme.name, 26, true)}
+            <Image
+              source={theme.image}
+              style={{
+                width: "100%",
+                aspectRatio: id === "night" ? 2.1 : 1.5,
+                borderRadius: 16,
+              }}
+            />
+            {txt(
+              [theme.genre, theme.level, theme.minutes + "분"].join(" · "),
+              14,
+              false,
+              sub,
+            )}
+            {txt(
+              id === "night" ? "공포 연출 주의" : "플레이 전 확인",
+              21,
+              true,
+            )}
             {txt(
               id === "night"
-                ? "어두운 폐병동에서 갑작스러운 소리와 추격, 위협적인 실루엣, 화면 흔들림이 나타납니다. 공포 연출에 민감하다면 입장을 피해주세요. 볼륨을 먼저 낮추고 불편하면 언제든 중단하세요."
+                ? "갑작스러운 소리와 추격, 위협적인 실루엣과 화면 흔들림이 있어요. 공포 연출에 민감하다면 입장을 피해주세요. 볼륨을 낮추고 불편하면 중단하세요."
                 : "진행 상황은 이 기기에 자동 저장됩니다.",
             )}
             {id === "night" && (
@@ -506,6 +745,7 @@ function Shell() {
                 {toggle("화면 흔들림", "motion")}
               </>
             )}
+            <View style={{ flex: 1 }} />
             {button(id === "night" ? "확인하고 입장" : "시작하기", () =>
               go("게임"),
             )}
@@ -515,15 +755,41 @@ function Shell() {
       case "내 정보":
         return (
           <>
-            {icon("person-circle-outline", 62, sub)}
-            {txt(
-              data.name || (guest ? "게스트로 이용 중" : "내 계정"),
-              22,
-              true,
-            )}
+            <View
+              style={{ alignItems: "center", gap: 16, paddingVertical: 34 }}
+            >
+              <View
+                style={{
+                  backgroundColor: dark ? card : "#efeeeb",
+                  padding: 22,
+                  borderRadius: 50,
+                }}
+              >
+                {icon("person-outline", 30)}
+              </View>
+              {txt(
+                data.name || (guest ? "게스트로 이용 중" : "내 계정"),
+                22,
+                true,
+              )}
+              {guest &&
+                txt("이 기기에 플레이 기록을 저장해요.", 15, false, sub)}
+            </View>
             {guest
               ? client && button("로그인 또는 회원가입", () => go("로그인"))
-              : button("로그아웃", () => void signOut(), false)}
+              : button(
+                  "로그아웃",
+                  () =>
+                    Alert.alert(
+                      "로그아웃할까요?",
+                      "이 기기의 플레이 기록은 유지됩니다.",
+                      [
+                        { text: "취소" },
+                        { text: "로그아웃", onPress: () => void signOut() },
+                      ],
+                    ),
+                  false,
+                )}
             {row("프로필 편집", () => {
               edit(data.name);
               go("프로필 편집");
@@ -546,12 +812,90 @@ function Shell() {
       case "설정":
         return (
           <>
-            {txt("화면 모드", 18, true)}
-            {chips(["시스템", "라이트", "다크"], settings.mode, (mode) =>
-              config({ mode }),
-            )}
-            {toggle("효과음", "sound")}
-            {toggle("화면 흔들림", "motion")}
+            {txt("설정", 28, true)}
+            {txt("게임 환경", 14, false, sub)}
+            <View
+              style={{
+                backgroundColor: card,
+                borderColor: line,
+                borderWidth: 1,
+                borderRadius: 12,
+                paddingHorizontal: 16,
+              }}
+            >
+              {toggle("효과음", "sound")}
+              <View style={{ height: 1, backgroundColor: line }} />
+              {toggle("화면 흔들림", "motion")}
+            </View>
+            {txt("앱 환경", 14, false, sub)}
+            <View
+              style={{
+                backgroundColor: card,
+                borderColor: line,
+                borderWidth: 1,
+                borderRadius: 12,
+                paddingHorizontal: 16,
+              }}
+            >
+              {row("화면 모드", () => go("화면 모드"), settings.mode)}
+              {row("저장 데이터 관리", () => go("저장 데이터 관리"))}
+            </View>
+            {txt("정보", 14, false, sub)}
+            <View
+              style={{
+                backgroundColor: card,
+                borderColor: line,
+                borderWidth: 1,
+                borderRadius: 12,
+                paddingHorizontal: 16,
+              }}
+            >
+              {row("데이터 안내", () => go("데이터 안내"))}
+              <View
+                style={{
+                  minHeight: 54,
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                {txt("앱 버전")}
+                {txt(require("./app.json").expo.version, 15, false, sub)}
+              </View>
+            </View>
+            <PolicyLinks ink={sub} account={!guest} />
+          </>
+        );
+      case "화면 모드":
+        return (
+          <>
+            <View
+              style={{
+                backgroundColor: card,
+                borderRadius: 12,
+                paddingHorizontal: 16,
+              }}
+            >
+              {["시스템", "라이트", "다크"].map((mode) => (
+                <Pressable
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: settings.mode === mode }}
+                  key={mode}
+                  style={{
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    minHeight: 56,
+                    borderColor: line,
+                    borderBottomWidth: 1,
+                  }}
+                  onPress={() => config({ mode })}
+                >
+                  {txt(mode === "시스템" ? "시스템 설정" : mode)}
+                  {settings.mode === mode && icon("checkmark", 22)}
+                </Pressable>
+              ))}
+            </View>
           </>
         );
       case "저장 데이터 관리":
@@ -679,7 +1023,13 @@ function Shell() {
           <Pressable hitSlop={12} accessibilityLabel="뒤로" onPress={back}>
             {icon(Platform.OS === "ios" ? "chevron-back" : "arrow-back")}
           </Pressable>
-          {txt(page, 16, true)}
+          {txt(
+            ["로그인", "회원가입", "테마 필터", "설정"].includes(page)
+              ? ""
+              : page,
+            16,
+            true,
+          )}
           {page === "테마 정보" ? (
             <Pressable
               hitSlop={12}
@@ -700,7 +1050,13 @@ function Shell() {
         <ScrollView
           key={page}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ gap: 17, padding: 22, paddingBottom: 50 }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            gap: page === "입장 전 안내" ? 10 : page === "홈" ? 12 : 16,
+            paddingHorizontal: 24,
+            paddingTop: stack.length > 1 ? 6 : 18,
+            paddingBottom: tabs.includes(page) ? 0 : 22,
+          }}
         >
           {tabs.includes(page) && page !== "홈" && txt(page, 27, true)}
           {screen()}
@@ -712,7 +1068,7 @@ function Shell() {
             flexDirection: "row",
             borderTopWidth: 1,
             borderColor: line,
-            paddingVertical: 9,
+            paddingVertical: 3,
           }}
         >
           {tabs.map((t, i) => (
@@ -720,14 +1076,26 @@ function Shell() {
               key={t}
               accessibilityRole="tab"
               accessibilityState={{ selected: t === page }}
-              style={{ flex: 1, alignItems: "center", minHeight: 48 }}
+              style={{
+                flex: 1,
+                alignItems: "center",
+                justifyContent: "center",
+                minHeight: 50,
+              }}
               onPress={() => route([t])}
             >
-              {icon(
-                t === page ? icons[i] : ((icons[i] + "-outline") as Icon),
-                22,
-                t === page ? fg : sub,
+              {t === page && (
+                <View
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    height: 2,
+                    width: 24,
+                    backgroundColor: fg,
+                  }}
+                />
               )}
+              {icon((icons[i] + "-outline") as Icon, 22, t === page ? fg : sub)}
               {txt(t, 12, t === page, t === page ? fg : sub)}
             </Pressable>
           ))}
