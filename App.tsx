@@ -1,3 +1,5 @@
+import { duration as formatElapsed } from "./Session";
+import { useAudioPlayer } from "expo-audio";
 import { Prologue } from "./Prologue";
 import { PolicyLinks } from "./PolicyLinks";
 import { CloudPanel, cloudReady } from "./CloudPanel";
@@ -24,7 +26,13 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { catalog } from "./catalog";
 import { empty, Profile, Theme } from "./GameTypes";
 
-const defaults = { mode: "시스템", sound: true, motion: true };
+const defaults = {
+  mode: "시스템",
+  music: true,
+  vibration: false,
+  sound: true,
+  motion: true,
+};
 type Settings = typeof defaults;
 const tabs = ["홈", "탐색", "보관함", "내 정보"];
 const icons = ["home", "search", "bookmark", "person"] as const;
@@ -243,7 +251,10 @@ function Shell() {
       ))}
     </View>
   );
-  const toggle = (label: string, key: "sound" | "motion") => (
+  const toggle = (
+    label: string,
+    key: "sound" | "motion" | "music" | "vibration",
+  ) => (
     <View
       style={{
         flexDirection: "row",
@@ -373,6 +384,20 @@ function Shell() {
     go(id === "night" ? "입장 전 안내" : "플레이 준비");
   };
   const Game = theme.game;
+  const fanfare = useAudioPlayer(require("./resolve.wav"));
+  const recent = data.history[0];
+  const times = data.history
+    .filter((h) => h.id === recent?.id && h.elapsed !== undefined)
+    .map((h) => h.elapsed!);
+  const best = times.reduce((a, b) => Math.min(a, b), Infinity);
+  useEffect(() => {
+    if (page === "플레이 완료" && settings.sound && fanfare.seekTo)
+      void fanfare
+        .seekTo(0)
+        .then(() => fanfare.play())
+        .catch(() => {});
+  }, [page]);
+
   const exit = () => route((s) => s.slice(0, -2));
   const erase = (key: string) =>
     Alert.alert("진행 기록 삭제", "이 테마의 이어하기 데이터가 삭제됩니다.", [
@@ -426,6 +451,40 @@ function Shell() {
       case "회원가입":
       case "로그인":
         return <Login signup={page === "회원가입"} guest={home} dark={dark} />;
+      case "플레이 완료":
+        return (
+          recent && (
+            <>
+              <Image
+                source={theme.image}
+                style={{ width: "100%", aspectRatio: 1.5, borderRadius: 16 }}
+              />
+              <View
+                style={{ alignItems: "center", gap: 12, paddingVertical: 18 }}
+              >
+                {txt(theme.name, 16, false, sub)}
+                {txt(
+                  recent.id === "night" ? "병동 탈출" : recent.ending,
+                  24,
+                  true,
+                )}
+                {txt(formatElapsed(recent.elapsed ?? 0), 36, true)}
+                {txt(
+                  times.length === 1
+                    ? "첫 클리어"
+                    : recent.elapsed === best
+                      ? "개인 최고 기록"
+                      : "개인 최고  " + formatElapsed(best),
+                  15,
+                  false,
+                  sub,
+                )}
+              </View>
+              {button("플레이 기록", () => go("플레이 기록"))}
+              {button("홈으로", home, false)}
+            </>
+          )
+        );
       case "홈":
         return (
           <>
@@ -743,6 +802,7 @@ function Shell() {
             {id === "night" && (
               <>
                 {toggle("효과음", "sound")}
+
                 {toggle("화면 흔들림", "motion")}
               </>
             )}
@@ -791,6 +851,41 @@ function Shell() {
                     ),
                   false,
                 )}
+            {recent && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => go("플레이 기록")}
+                style={{
+                  backgroundColor: card,
+                  borderColor: line,
+                  borderWidth: 1,
+                  borderRadius: 14,
+                  padding: 17,
+                  gap: 8,
+                }}
+              >
+                {txt(
+                  "최근 완료  ·  " +
+                    catalog.find((t) => t.id === recent.id)?.name,
+                  14,
+                  false,
+                  sub,
+                )}
+                {txt(
+                  recent.id === "night" ? "병동 탈출" : recent.ending,
+                  18,
+                  true,
+                )}
+                {recent.elapsed !== undefined &&
+                  txt(
+                    formatElapsed(recent.elapsed) +
+                      "   ·   최고 " +
+                      formatElapsed(best),
+                    16,
+                    true,
+                  )}
+              </Pressable>
+            )}
             {row("프로필 편집", () => {
               edit(data.name);
               go("프로필 편집");
@@ -824,7 +919,9 @@ function Shell() {
                 paddingHorizontal: 16,
               }}
             >
+              {toggle("배경 음악", "music")}
               {toggle("효과음", "sound")}
+              {toggle("진동", "vibration")}
               <View style={{ height: 1, backgroundColor: line }} />
               {toggle("화면 흔들림", "motion")}
             </View>
@@ -942,10 +1039,14 @@ function Shell() {
             {data.history.map((h, i) => (
               <View key={i}>
                 {txt(
-                  catalog.find((t) => t.id === h.id)!.name + " · " + h.ending,
+                  (catalog.find((t) => t.id === h.id)?.name || h.id) +
+                    " · " +
+                    (h.id === "night" ? "병동 탈출" : h.ending),
                   17,
                   true,
                 )}
+                {h.elapsed !== undefined &&
+                  txt("플레이 시간  " + formatElapsed(h.elapsed), 16, true)}
                 {txt(new Date(h.date).toLocaleString(), 14, false, sub)}
               </View>
             ))}
@@ -999,20 +1100,36 @@ function Shell() {
       <Game
         initial={resume ? saved : undefined}
         leave={exit}
+        controls={
+          <View
+            style={{
+              backgroundColor: card,
+              paddingHorizontal: 14,
+              borderRadius: 12,
+            }}
+          >
+            {toggle("배경 음악", "music")}
+            {toggle("효과음", "sound")}
+            {toggle("진동", "vibration")}
+            {toggle("화면 흔들림", "motion")}
+          </View>
+        }
+        music={settings.music}
+        vibration={settings.vibration}
         sound={settings.sound}
         motion={settings.motion}
         save={(p) => change({ saves: { ...latest.current.saves, [id]: p } })}
-        finish={(ending) => {
+        finish={(ending, elapsed) => {
           const saves = { ...latest.current.saves };
           delete saves[id];
           change({
             saves,
             history: [
-              { id, ending, date: Date.now() },
+              { id, ending, elapsed, date: Date.now() },
               ...latest.current.history,
             ],
           });
-          home();
+          route(["홈", "플레이 완료"]);
         }}
       />
     );

@@ -8,12 +8,15 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
 // Render real game components and handlers. Stub only native host views, audio and OS events.
 const events = { addEventListener: () => ({ remove() {} }) };
 const native = {
+  "expo-haptics": { __esModule: true },
   "expo-linear-gradient": { LinearGradient: "LinearGradient" },
   "@expo/vector-icons": { Ionicons: "Icon" },
 
   "expo-status-bar": { StatusBar: "StatusBar" },
   "react-native-safe-area-context": { SafeAreaView: "SafeAreaView" },
-  "expo-audio": { useAudioPlayer: () => ({}) },
+  "expo-audio": {
+    useAudioPlayer: () => ({ play() {}, pause() {}, seekTo: async () => {} }),
+  },
   "react-native": {
     Animated: { Value: class {}, View: "AnimatedView" },
     AppState: events,
@@ -430,5 +433,106 @@ for (const platform of ["ios", "android"])
           .findAllByType("Text")
           .some((t) => t.props.children === "307호 입원 병실"),
       );
+      await hit("☰");
+      await hit("저장하고 나가기");
+      act(() => tree.unmount());
+      const key = "player-v1:guest",
+        stored = JSON.parse(db.get(key));
+      stored.saves.night.room = "병원 밖";
+      stored.saves.night.elapsed = 125;
+      db.set(key, JSON.stringify(stored));
+      await act(async () => {
+        tree = create(React.createElement(App));
+      });
+      for (const label of [
+        "게스트로 둘러보기",
+        "소등",
+        "이어서 플레이",
+        "확인하고 입장",
+        "병동을 벗어난다",
+      ])
+        await hit(label);
+      const profile = JSON.parse(db.get(key));
+      assert.equal(profile.history[0].elapsed, 125);
+      assert.equal(profile.saves.night, undefined);
+      await hit("홈으로");
+      await hit("내 정보");
+      const visible = () =>
+        tree.root
+          .findAllByType("Text")
+          .some((t) => String(t.props.children).includes("00:02:05"));
+      assert.ok(visible());
+      await hit("플레이 기록");
+      assert.ok(visible());
     },
   );
+test("플레이 시간은 메뉴와 백그라운드를 제외하고 이어하기부터 누적한다", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 100000 });
+  const { useSession, duration } = require("./Session.ts");
+  let state,
+    appState,
+    saved,
+    results = [],
+    effects = [];
+  const previous = native["react-native"].AppState;
+  native["react-native"].AppState = {
+    addEventListener: (_, f) => {
+      appState = f;
+      return { remove() {} };
+    },
+  };
+  const h = native["expo-haptics"];
+  h.selectionAsync = async () => effects.push("haptic");
+  const audio = native["expo-audio"];
+  const old = audio.useAudioPlayer;
+  audio.useAudioPlayer = (src) => ({
+    play() {
+      effects.push(src.split("/").pop());
+    },
+    pause() {},
+    seekTo: async () => {},
+  });
+  t.after(() => {
+    native["react-native"].AppState = previous;
+    audio.useAudioPlayer = old;
+    delete h.selectionAsync;
+  });
+  function Run({ paused = false, enabled = true }) {
+    state = useSession(
+      {
+        save: (p) => (saved = p),
+        finish: (e, s) => results.push(s),
+        sound: enabled,
+        vibration: enabled,
+        music: enabled,
+      },
+      { elapsed: 12 },
+      "summer",
+      paused,
+    );
+    return null;
+  }
+  let root;
+  await act(async () => {
+    root = create(React.createElement(Run));
+  });
+  await act(async () => state.cue("find"));
+  assert.deepEqual(effects, ["summerLoop.wav", "haptic", "collect.wav"]);
+  t.mock.timers.tick(2400);
+  act(() => root.update(React.createElement(Run, { paused: true })));
+  t.mock.timers.tick(40000);
+  act(() => root.update(React.createElement(Run, { enabled: false })));
+  appState("background");
+  assert.equal(saved.elapsed, 14.4);
+  t.mock.timers.tick(90000);
+  appState("active");
+  effects = [];
+  await act(async () => state.cue("tap"));
+  assert.deepEqual(effects, []);
+  t.mock.timers.tick(1600);
+  state.finish("완료");
+  state.finish("완료");
+  assert.deepEqual(results, [16]);
+  assert.equal(duration(3602), "01:00:02");
+  act(() => root.unmount());
+});
