@@ -6,11 +6,18 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "studio.unroom.app",
+      "buildNumber": "1"
     },
     "scheme": "unroom",
     "plugins": [
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-web-browser",
       [
         "expo-audio",
@@ -20,6 +27,22 @@
           "enableBackgroundPlayback": false
         }
       ]
-    ]
+    ],
+    "icon": "./unroom.png",
+    "android": {
+      "package": "studio.unroom.app",
+      "versionCode": 1,
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./adaptive.png",
+        "backgroundColor": "#181a18"
+      },
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    }
   }
 }
