@@ -1,5 +1,6 @@
+import { PolicyLinks } from "./PolicyLinks";
 import { CloudPanel, cloudReady } from "./CloudPanel";
-import { Login, watchAccount, signOut } from "./Account";
+import { client, Login, watchAccount, signOut } from "./Account";
 import React, { useState, useEffect, useRef } from "react";
 import {
   Alert,
@@ -345,13 +346,19 @@ function Shell() {
     switch (page) {
       case "시작":
         return (
-          <View style={{ gap: 16, paddingTop: 110 }}>
+          <View style={{ gap: 16, paddingTop: 48 }}>
+            <Image
+              source={require("./unroom.png")}
+              style={{ width: 82, height: 82, borderRadius: 19 }}
+            />
             {txt("UNROOM", 38, true)}
             {txt("언룸에 오신 걸 환영해요", 24, true)}
             {txt("플레이 기록은 이 기기에 저장됩니다.", 15, false, sub)}
             <View style={{ height: 56 }} />
             {button("게스트로 둘러보기", home)}
-            {button("로그인 또는 회원가입", () => go("로그인"), false)}
+            {client &&
+              button("로그인 또는 회원가입", () => go("로그인"), false)}
+            <PolicyLinks ink={sub} />
           </View>
         );
       case "로그인":
@@ -515,7 +522,7 @@ function Shell() {
               true,
             )}
             {guest
-              ? button("로그인 또는 회원가입", () => go("로그인"))
+              ? client && button("로그인 또는 회원가입", () => go("로그인"))
               : button("로그아웃", () => void signOut(), false)}
             {row("프로필 편집", () => {
               edit(data.name);
@@ -529,6 +536,7 @@ function Shell() {
             {row("설정", () => go("설정"))}
             {row("저장 데이터 관리", () => go("저장 데이터 관리"))}
             {row("데이터 안내", () => go("데이터 안내"))}
+            <PolicyLinks ink={sub} account={!guest} />
           </>
         );
       case "데이터 안내":

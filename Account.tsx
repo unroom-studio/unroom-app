@@ -1,3 +1,4 @@
+import { PolicyLinks } from "./PolicyLinks";
 import "react-native-url-polyfill/auto";
 import React, { useState, useEffect } from "react";
 import {
@@ -240,6 +241,7 @@ export function Login({ guest, dark }: { guest: () => void; dark: boolean }) {
           {button("게스트로 둘러보기", guest)}
         </>
       )}
+      <PolicyLinks ink={fg} />
       <Text
         accessibilityLiveRegion="polite"
         style={{ color: fg, lineHeight: 22 }}
