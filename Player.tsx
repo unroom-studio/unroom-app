@@ -48,6 +48,7 @@ export function Player({
     });
     return () => b.remove();
   }, [panel, lock]);
+  const [lockedScreen, setLockedScreen] = useState(true);
   const failures = useRef(0);
   const [cooldown, setCooldown] = useState(0);
   useEffect(() => {
@@ -63,6 +64,7 @@ export function Player({
     }
     if (a.code && !lock) {
       cue(a.digits ? "call" : "tap");
+      setLockedScreen(true);
       inspect(a);
       dial(a.digits ? "" : "0000");
       return;
@@ -343,6 +345,11 @@ export function Player({
                 >
                   <ImageBackground
                     source={lock?.digits ? require("./phone.jpg") : undefined}
+                    imageStyle={
+                      lock?.digits
+                        ? { borderRadius: 46, transform: [{ scale: 1.02 }] }
+                        : undefined
+                    }
                     resizeMode="stretch"
                     style={
                       lock?.digits
@@ -353,151 +360,222 @@ export function Player({
                             height: "96%",
                             maxHeight: 660,
                             overflow: "hidden",
-                            borderRadius: 35,
+                            borderRadius: 46,
                             paddingVertical: 66,
                             paddingHorizontal: 18,
                           }
                         : { maxHeight: "90%" }
                     }
                   >
-                    <View
-                      style={{
-                        backgroundColor: lock?.digits ? "#e6ebe2" : cream,
-                        maxHeight: "100%",
-                        padding: 20,
-                        borderRadius: 22,
-                      }}
-                    >
-                      <ScrollView contentContainerStyle={{ gap: 14 }}>
-                        {lock?.digits ? (
-                          <ImageBackground source={require("./august.jpg")}>
-                            <View
-                              style={{
-                                backgroundColor: "#03182990",
-                                alignItems: "center",
-                                padding: 10,
-                              }}
-                            >
-                              <Text style={{ fontSize: 32, color: "white" }}>
+                    {lock?.digits && lockedScreen ? (
+                      <ImageBackground
+                        source={require("./august.jpg")}
+                        style={{
+                          flex: 1,
+                          borderRadius: 10,
+                          overflow: "hidden",
+                        }}
+                      >
+                        <LinearGradient
+                          colors={["#07152490", "#07152425", "#02140bd9"]}
+                          style={{ flex: 1 }}
+                        >
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="닫기"
+                            style={{ alignSelf: "flex-start", padding: 14 }}
+                            onPress={() => {
+                              inspect(undefined);
+                              say("");
+                            }}
+                          >
+                            <Ionicons name="close" color="white" size={23} />
+                          </Pressable>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="암호 입력"
+                            onPress={() => {
+                              cue("tap");
+                              setLockedScreen(false);
+                            }}
+                            style={{
+                              flex: 1,
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              paddingBottom: 16,
+                            }}
+                          >
+                            <View style={{ alignItems: "center", gap: 5 }}>
+                              <Text style={{ fontSize: 15, color: "white" }}>
+                                8월 31일
+                              </Text>
+                              <Text
+                                style={{
+                                  fontSize: 48,
+                                  color: "white",
+                                  fontWeight: "300",
+                                }}
+                              >
                                 09:12
                               </Text>
-                              <Text style={{ color: "white" }}>8월 31일</Text>
                             </View>
-                          </ImageBackground>
-                        ) : (
-                          text(lock?.label || panel, 21, true)
-                        )}
-                        {lock ? (
-                          <>
-                            {cooldown && lock.digits
-                              ? text(cooldown + "초 뒤에 다시 시도해 주세요.")
-                              : note
-                                ? text(note)
-                                : null}
-                            {lock.digits ? (
-                              <>
-                                <Text
-                                  style={{
-                                    textAlign: "center",
-                                    letterSpacing: 8,
-                                    fontSize: 25,
-                                    color: ink,
-                                  }}
-                                >
-                                  {"●".repeat(digits.length) +
-                                    "○".repeat(4 - digits.length)}
+                            <View style={{ alignItems: "center", gap: 12 }}>
+                              <Text style={{ color: "white" }}>
+                                탭하여 잠금 해제
+                              </Text>
+                              <View
+                                style={{
+                                  height: 4,
+                                  width: 90,
+                                  borderRadius: 3,
+                                  backgroundColor: "white",
+                                }}
+                              />
+                            </View>
+                          </Pressable>
+                        </LinearGradient>
+                      </ImageBackground>
+                    ) : (
+                      <View
+                        style={{
+                          backgroundColor: lock?.digits ? "#e6ebe2" : cream,
+                          maxHeight: "100%",
+                          padding: 20,
+                          borderRadius: 22,
+                        }}
+                      >
+                        <ScrollView contentContainerStyle={{ gap: 14 }}>
+                          {lock?.digits ? (
+                            <ImageBackground source={require("./august.jpg")}>
+                              <View
+                                style={{
+                                  backgroundColor: "#03182990",
+                                  alignItems: "center",
+                                  padding: 10,
+                                }}
+                              >
+                                <Text style={{ fontSize: 32, color: "white" }}>
+                                  09:12
                                 </Text>
+                                <Text style={{ color: "white" }}>8월 31일</Text>
+                              </View>
+                            </ImageBackground>
+                          ) : (
+                            text(lock?.label || panel, 21, true)
+                          )}
+                          {lock ? (
+                            <>
+                              {cooldown && lock.digits
+                                ? text(cooldown + "초 뒤에 다시 시도해 주세요.")
+                                : note
+                                  ? text(note)
+                                  : null}
+                              {lock.digits ? (
+                                <>
+                                  <Text
+                                    style={{
+                                      textAlign: "center",
+                                      letterSpacing: 8,
+                                      fontSize: 25,
+                                      color: ink,
+                                    }}
+                                  >
+                                    {"●".repeat(digits.length) +
+                                      "○".repeat(4 - digits.length)}
+                                  </Text>
+                                  <View
+                                    style={{
+                                      flexDirection: "row",
+                                      flexWrap: "wrap",
+                                    }}
+                                  >
+                                    {"123456789⌫0".split("").map((d) => (
+                                      <View
+                                        key={d}
+                                        style={{ width: "33%", padding: 4 }}
+                                      >
+                                        {btn(d, () => {
+                                          say("");
+                                          dial(
+                                            d === "⌫"
+                                              ? digits.slice(0, -1)
+                                              : (digits + d).slice(0, 4),
+                                          );
+                                        })}
+                                      </View>
+                                    ))}
+                                  </View>
+                                </>
+                              ) : (
                                 <View
                                   style={{
                                     flexDirection: "row",
-                                    flexWrap: "wrap",
+                                    justifyContent: "space-evenly",
                                   }}
                                 >
-                                  {"123456789⌫0".split("").map((d) => (
-                                    <View
-                                      key={d}
-                                      style={{ width: "33%", padding: 4 }}
-                                    >
-                                      {btn(d, () => {
-                                        say("");
-                                        dial(
-                                          d === "⌫"
-                                            ? digits.slice(0, -1)
-                                            : (digits + d).slice(0, 4),
-                                        );
-                                      })}
-                                    </View>
-                                  ))}
-                                </View>
-                              </>
-                            ) : (
-                              <View
-                                style={{
-                                  flexDirection: "row",
-                                  justifyContent: "space-evenly",
-                                }}
-                              >
-                                {digits.split("").map((d, i) => {
-                                  const turn = (n: number) =>
-                                    dial(
-                                      digits.slice(0, i) +
-                                        ((Number(d) + n + 10) % 10) +
-                                        digits.slice(i + 1),
+                                  {digits.split("").map((d, i) => {
+                                    const turn = (n: number) =>
+                                      dial(
+                                        digits.slice(0, i) +
+                                          ((Number(d) + n + 10) % 10) +
+                                          digits.slice(i + 1),
+                                      );
+                                    return (
+                                      <View
+                                        key={i}
+                                        style={{ alignItems: "center" }}
+                                      >
+                                        {btn("▲", () => turn(1))}
+                                        {text(d, 28, true)}
+                                        {btn("▼", () => turn(-1))}
+                                      </View>
                                     );
-                                  return (
-                                    <View
-                                      key={i}
-                                      style={{ alignItems: "center" }}
-                                    >
-                                      {btn("▲", () => turn(1))}
-                                      {text(d, 28, true)}
-                                      {btn("▼", () => turn(-1))}
-                                    </View>
-                                  );
-                                })}
-                              </View>
-                            )}
-                            {btn(
-                              lock.digits ? "잠금 해제" : "걸쇠 당기기",
-                              () => act(lock),
-                            )}
-                          </>
-                        ) : panel === "메뉴" ? (
-                          <>
-                            {props.controls}
-                            {btn("힌트", () => open("힌트"))}
-                            {sc.actions.some((a) => a.spot) &&
-                              btn("조사할 곳", () => open("조사"))}
-                            {btn("저장하고 나가기", () => {
-                              save(p);
-                              props.leave();
-                            })}
-                          </>
-                        ) : panel === "기록" ? (
-                          text(sc.title + "\n\n" + sc.text)
-                        ) : panel === "조사" ? (
-                          sc.actions
-                            .filter((a) => a.spot)
-                            .map((a) =>
-                              btn(a.label, () => {
-                                open("");
-                                act(a);
-                              }),
+                                  })}
+                                </View>
+                              )}
+                              {btn(
+                                lock.digits ? "잠금 해제" : "걸쇠 당기기",
+                                () => act(lock),
+                              )}
+                            </>
+                          ) : panel === "메뉴" ? (
+                            <>
+                              {props.controls}
+                              {btn("힌트", () => open("힌트"))}
+                              {sc.actions.some((a) => a.spot) &&
+                                btn("조사할 곳", () => open("조사"))}
+                              {btn("저장하고 나가기", () => {
+                                save(p);
+                                props.leave();
+                              })}
+                            </>
+                          ) : panel === "기록" ? (
+                            text(sc.title + "\n\n" + sc.text)
+                          ) : panel === "조사" ? (
+                            sc.actions
+                              .filter((a) => a.spot)
+                              .map((a) =>
+                                btn(a.label, () => {
+                                  open("");
+                                  act(a);
+                                }),
+                              )
+                          ) : panel === "소지품" ? (
+                            text(
+                              p.items.join("  ·  ") ||
+                                "아직 챙긴 물건이 없어요.",
                             )
-                        ) : panel === "소지품" ? (
-                          text(
-                            p.items.join("  ·  ") || "아직 챙긴 물건이 없어요.",
-                          )
-                        ) : (
-                          text(sc.hint)
-                        )}
-                        {btn("닫기", () => {
-                          open("");
-                          inspect(undefined);
-                          say("");
-                        })}
-                      </ScrollView>
-                    </View>
+                          ) : (
+                            text(sc.hint)
+                          )}
+                          {btn("닫기", () => {
+                            open("");
+                            inspect(undefined);
+                            say("");
+                          })}
+                        </ScrollView>
+                      </View>
+                    )}
                   </ImageBackground>
                 </Animated.View>
               </View>

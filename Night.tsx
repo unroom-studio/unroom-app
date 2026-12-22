@@ -1,3 +1,5 @@
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import React, { useRef, useState, useEffect } from "react";
 import {
   AppState,
@@ -404,7 +406,7 @@ export function Night(props: GameProps) {
             "야간 인계",
             () =>
               say(
-                "01:09 309호 전실. 01:22 311호 퇴원. 01:36 308호 수액 교체 요청. 접수순 처리. 공실은 차단.",
+                "01:12 309호 전실. 01:46 311호 퇴원. 02:15 308호 수액 교체 요청. 접수순 처리. 공실은 차단.",
               ),
           ],
           [57, 40, "환자 호출", () => show("환자 호출")],
@@ -665,12 +667,36 @@ export function Night(props: GameProps) {
               source={require("./station.jpg")}
               resizeMode="stretch"
               style={{
-                paddingTop: 72,
-                paddingHorizontal: 26,
+                paddingTop: 84,
+                paddingHorizontal: 20,
                 paddingBottom: 32,
                 gap: 6,
               }}
             >
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  padding: 6,
+                  backgroundColor: "#222829",
+                }}
+              >
+                {text("병동  03", 13)}
+                {text("미처리  " + (3 - (f.calls || 0)) + "건", 13, "#ffae90")}
+              </View>
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  paddingHorizontal: 6,
+                }}
+              >
+                {["병실", "접수 시각", "처리 상태"].map((k) => (
+                  <Text key={k} style={{ fontSize: 12, color: "#d2d4cc" }}>
+                    {k}
+                  </Text>
+                ))}
+              </View>
               {[308, 309, 311].map((x, i) => {
                 const cleared = [309, 311, 308]
                   .slice(0, f.calls || 0)
@@ -690,7 +716,8 @@ export function Night(props: GameProps) {
                       patch({ target: x });
                     }}
                     style={{
-                      padding: 14,
+                      padding: 7,
+                      minHeight: 48,
                       opacity: cleared ? 0.45 : 1,
                       flexDirection: "row",
                       alignItems: "center",
@@ -702,32 +729,40 @@ export function Night(props: GameProps) {
                   >
                     <View
                       style={{
-                        width: 9,
-                        height: 9,
-                        borderRadius: 5,
-                        backgroundColor: cleared ? "#384743" : "#ff7867",
+                        backgroundColor: "#c9c5b3",
+                        borderRadius: 3,
+                        padding: 5,
                       }}
-                    />
-                    {text(x + "호")}
+                    >
+                      {text(x + "호", 13, "#191918")}
+                    </View>
+                    {text(["02:15", "01:12", "01:46"][i], 15, "#afe5d7")}
                     {text(
-                      cleared ? "처리됨" : ["01:36", "01:09", "01:22"][i],
-                      15,
-                      "#bad1c9",
+                      cleared ? "처리됨" : "● 호출 중",
+                      13,
+                      cleared ? "#ccc" : "#ff9983",
                     )}
                   </Pressable>
                 );
               })}
+              <View style={{ flexDirection: "row", gap: 7 }}>
+                {["확인", "차단"].map((s, i) => (
+                  <View key={s} style={{ flex: 1 }}>
+                    {btn(s, () => {
+                      const n = f.calls || 0;
+                      if (!f.target) return say("호출을 먼저 선택하자.");
+                      if (
+                        f.target !== [309, 311, 308][n] ||
+                        i !== (n === 2 ? 0 : 1)
+                      )
+                        return trigger(2);
+                      patch({ calls: n + 1, target: 0 });
+                      say("호출이 멎었다.");
+                    })}
+                  </View>
+                ))}
+              </View>
             </ImageBackground>
-            {["확인", "차단"].map((s, i) =>
-              btn(s, () => {
-                const n = f.calls || 0;
-                if (!f.target) return say("호출을 먼저 선택하자.");
-                if (f.target !== [309, 311, 308][n] || i !== (n === 2 ? 0 : 1))
-                  return trigger(2);
-                patch({ calls: n + 1, target: 0 });
-                say("호출이 멎었다.");
-              }),
-            )}
           </>
         )}
       </>
@@ -854,7 +889,12 @@ export function Night(props: GameProps) {
         >
           <SafeAreaView style={{ flex: 1 }}>
             <View
-              style={{ backgroundColor: "#06090be8", padding: 14, gap: 10 }}
+              style={{
+                backgroundColor: "#040608d9",
+                paddingHorizontal: 14,
+                paddingBottom: 5,
+                gap: 4,
+              }}
             >
               <View
                 style={{
@@ -863,8 +903,17 @@ export function Night(props: GameProps) {
                   justifyContent: "space-between",
                 }}
               >
-                {text(dead ? "GAME OVER" : r, 18)}
-                {btn("☰", menu)}
+                <View style={{ width: 44 }} />
+                {text(dead ? "GAME OVER" : r === "암실" ? "" : r, 16)}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="☰"
+                  accessibilityHint="설정과 저장 메뉴 열기"
+                  onPress={menu}
+                  style={{ padding: 11 }}
+                >
+                  <Ionicons name="settings-outline" size={22} color="#eeeeec" />
+                </Pressable>
               </View>
               {!dead && !done && r !== "암실" && (
                 <View style={{ height: 4, backgroundColor: "#344040" }}>
@@ -945,7 +994,11 @@ export function Night(props: GameProps) {
                 </Pressable>
               ))}
             </View>
-            <View style={{ maxHeight: "39%", backgroundColor: "#06090bf0" }}>
+            <LinearGradient
+              colors={["#03050800", "#030508eb", "#030508"]}
+              locations={[0, 0.28, 1]}
+              style={{ maxHeight: "42%", paddingTop: 32 }}
+            >
               <ScrollView contentContainerStyle={{ padding: 18, gap: 10 }}>
                 {r !== "암실" &&
                   text(
@@ -973,7 +1026,7 @@ export function Night(props: GameProps) {
                   </View>
                 )}
               </ScrollView>
-            </View>
+            </LinearGradient>
           </SafeAreaView>
         </ImageBackground>
       </Animated.View>

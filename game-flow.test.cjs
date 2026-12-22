@@ -282,6 +282,7 @@ test("8월 31일 · 휴대폰부터 앨범까지 화면 입력 및 이어하기"
     "덮기",
     "작은 방",
     "휴대폰",
+    "암호 입력",
     "0",
     "7",
     "2",
@@ -482,6 +483,11 @@ test("플레이 시간은 메뉴와 백그라운드를 제외하고 이어하기
     },
   };
   const h = native["expo-haptics"];
+  const anim = native["react-native"].Animated;
+  anim.timing = (_, cfg) => cfg.toValue;
+  anim.sequence = (steps) => ({ start: () => effects.push(steps) });
+  h.ImpactFeedbackStyle = { Medium: "medium", Heavy: "heavy" };
+  h.impactAsync = async (strength) => effects.push(strength);
   h.selectionAsync = async () => effects.push("haptic");
   const audio = native["expo-audio"];
   const old = audio.useAudioPlayer;
@@ -496,6 +502,10 @@ test("플레이 시간은 메뉴와 백그라운드를 제외하고 이어하기
     native["react-native"].AppState = previous;
     audio.useAudioPlayer = old;
     delete h.selectionAsync;
+    delete h.impactAsync;
+    delete h.ImpactFeedbackStyle;
+    delete anim.timing;
+    delete anim.sequence;
   });
   function Run({ paused = false, enabled = true }) {
     state = useSession(
@@ -503,6 +513,7 @@ test("플레이 시간은 메뉴와 백그라운드를 제외하고 이어하기
         save: (p) => (saved = p),
         finish: (e, s) => results.push(s),
         sound: enabled,
+        motion: enabled,
         vibration: enabled,
         music: enabled,
       },
@@ -518,6 +529,12 @@ test("플레이 시간은 메뉴와 백그라운드를 제외하고 이어하기
   });
   await act(async () => state.cue("find"));
   assert.deepEqual(effects, ["summerLoop.wav", "haptic", "collect.wav"]);
+  effects = [];
+  await act(async () => state.cue("knock"));
+  assert.deepEqual(effects, ["heavy", [7, -7 * 0.8, 0], "knock.wav"]);
+  effects = [];
+  await act(async () => state.cue("step"));
+  assert.deepEqual(effects, ["medium", [4, -4 * 0.8, 0], "foot.wav"]);
   t.mock.timers.tick(2400);
   act(() => root.update(React.createElement(Run, { paused: true })));
   t.mock.timers.tick(40000);
@@ -528,6 +545,7 @@ test("플레이 시간은 메뉴와 백그라운드를 제외하고 이어하기
   appState("active");
   effects = [];
   await act(async () => state.cue("tap"));
+  await act(async () => state.cue("knock"));
   assert.deepEqual(effects, []);
   t.mock.timers.tick(1600);
   state.finish("완료");
