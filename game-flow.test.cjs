@@ -1,0 +1,430 @@
+const test = require("node:test"),
+  assert = require("node:assert/strict");
+const ts = require("typescript"),
+  fs = require("node:fs");
+const React = require("react"),
+  { create, act } = require("react-test-renderer");
+global.IS_REACT_ACT_ENVIRONMENT = true;
+// Render real game components and handlers. Stub only native host views, audio and OS events.
+const events = { addEventListener: () => ({ remove() {} }) };
+const native = {
+  "expo-status-bar": { StatusBar: "StatusBar" },
+  "react-native-safe-area-context": { SafeAreaView: "SafeAreaView" },
+  "expo-audio": { useAudioPlayer: () => ({}) },
+  "react-native": {
+    Animated: { Value: class {}, View: "AnimatedView" },
+    AppState: events,
+    BackHandler: events,
+    ImageBackground: "ImageBackground",
+    View: "View",
+    Pressable: "Pressable",
+    Text: "Text",
+    ScrollView: "ScrollView",
+    Modal: ({ visible, children }) =>
+      visible ? React.createElement("modal", null, children) : null,
+  },
+};
+for (const ext of [".tsx", ".ts"])
+  require.extensions[ext] = (mod, path) => {
+    const original = mod.require.bind(mod);
+    mod.require = (id) => native[id] || original(id);
+    const js = ts.transpileModule(fs.readFileSync(path, "utf8"), {
+      compilerOptions: {
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.CommonJS,
+        jsx: ts.JsxEmit.ReactJSX,
+      },
+    }).outputText;
+    mod._compile(js, path);
+  };
+for (const ext of [".jpg", ".wav"])
+  require.extensions[ext] = (m, file) => {
+    assert.ok(fs.statSync(file).size > 1024);
+    m.exports = file;
+  };
+const { Night } = require("./Night.tsx");
+function mount(t, Game = Night) {
+  t.mock.timers.enable({ apis: ["setInterval", "Date"], now: 1000000 });
+  let tree, saved, ending;
+  function render(initial) {
+    act(() => {
+      tree = create(
+        React.createElement(Game, {
+          initial,
+          sound: false,
+          motion: false,
+          save: (p) => (saved = structuredClone(p)),
+          finish: (s) => (ending = s),
+          leave() {},
+        }),
+      );
+    });
+  }
+  render();
+  t.after(() => act(() => tree.unmount()));
+  const buttons = () =>
+    (tree.root.findAllByType("modal")[0] || tree.root).findAllByType(
+      "Pressable",
+    );
+  const label = (b) =>
+    b.props.accessibilityLabel || b.findAllByType("Text")[0]?.props.children;
+  const hit = (key, n = 0) => {
+    const b =
+      buttons().filter((b) => label(b) === key)[n] ||
+      buttons().filter((b) => label(b)?.startsWith(key))[n];
+    assert.ok(b, key + " missing in " + buttons().map(label));
+    act(() => {
+      (b.props.onPress || b.props.onLongPress)();
+    });
+  };
+  return {
+    tap: (...keys) =>
+      keys.forEach((k) => (Array.isArray(k) ? hit(...k) : hit(k))),
+    wait: (ms) => act(() => t.mock.timers.tick(ms)),
+    labels: () => buttons().map(label),
+    saved: () => saved,
+    ending: () => ending,
+    resume() {
+      act(() => tree.unmount());
+      render(saved);
+    },
+  };
+}
+test("소등 · 화면 조작으로 암실부터 탈출까지, 저장 후 재진입과 은신", (t) => {
+  const { tap, wait, saved, resume, ending, labels } = mount(t);
+  tap("주울까?", "호출기", "호출기");
+  assert.ok(!labels().includes("호출기"));
+  tap(
+    "협탁",
+    "쪽지가 붙은 건전지",
+    "서랍 바닥의 종이",
+    "소지품에 넣기",
+    "소지품",
+    "손전등",
+    "건전지",
+    "조합하기",
+  );
+  assert.equal(saved().flags.charge, 100);
+  tap(
+    "시계",
+    "길게 눌러 시계 뒤집기",
+    "건전지 꺼내기",
+    "길게 눌러 시계 뒤집기",
+    "길게 눌러 시계 뒤집기",
+  );
+  assert.ok(!labels().includes("건전지 꺼내기"));
+  tap("닫기", "공구 상자", "점검 메모", "공구 상자");
+  for (const [i, n] of [6, 8, 1, 2].entries())
+    for (let j = 0; j < n; j++) tap(["▲", i]);
+  tap(
+    "걸쇠 당기기",
+    "307호 비상 열쇠",
+    "소지품에 넣기",
+    "307호 입원 병실",
+    "문",
+    "수동 열쇠 구멍",
+    "운반 카트",
+    "철제 캐비닛",
+  );
+  wait(7800);
+  tap(
+    "나간다",
+    "운반 카트",
+    "직원 출입카드",
+    "소지품에 넣기",
+    "병실 복도",
+    "창고",
+  );
+  wait(6000);
+  tap("나간다", "앞으로", "전진", "카드 판독기", "카드 대고 문 열기");
+  resume();
+  tap(
+    "야간 인계",
+    "환자 호출",
+    "309호",
+    "차단",
+    "311호",
+    "차단",
+    "308호",
+    "확인",
+    "닫기",
+    "열쇠 반납대",
+    "06",
+    "소지품에 넣기",
+    "진료실 문 열기",
+  );
+  tap(
+    "메모판",
+    "소지품에 넣기",
+    "장비 가방",
+    "소지품에 넣기",
+    "소지품",
+    "자석",
+    "끈",
+    "조합하기",
+    "책상 틈",
+    "자석 끈",
+    "소지품에 넣기",
+    "기록함",
+    "소지품",
+    "도면 A",
+    "도면 B",
+    "조합하기",
+    "방화문",
+    "B-02",
+    "은신",
+  );
+  wait(4800);
+  tap("나간다", "부품함", "24V · 2×3", "닫기", "제어반");
+  for (const i of [1, 2, 6]) {
+    const list = labels().filter((s) => s === "○" || s === "●");
+    tap([list[i], list.slice(0, i).filter((s) => s === list[i]).length]);
+  }
+  tap("기동 레버", "은신");
+  wait(7000);
+  tap(
+    "나간다",
+    "배전반",
+    "감지기",
+    "보정기",
+    "센서 보정",
+    "보정기",
+    "구동기",
+    "구동 시험",
+    "닫기",
+    "현관 매트",
+    "매트 걷기",
+    "빗장 들어 올리기",
+    "닫기",
+    "출입문",
+    "출입문",
+    "병동을 벗어난다",
+  );
+  assert.equal(ending(), "소등");
+});
+function explore(ui, ...keys) {
+  for (const key of keys) {
+    if (ui.labels().includes("확인")) ui.tap("확인");
+    ui.tap(key);
+  }
+}
+test("설탕으로 만든 집 · 탐색 화면에서 숨은 결말 도달", (t) => {
+  const ui = mount(t, require("./Sugar.tsx").Sugar);
+  explore(
+    ui,
+    "흰 조약돌",
+    "숲길",
+    "문",
+    "딸기",
+    "문",
+    "계약서",
+    "커튼",
+    "2 ·",
+    "3 ·",
+    "3 ·",
+    "잠금쇠",
+    "거실",
+    "찻상",
+    "별",
+    "서랍",
+    "달",
+    "잎",
+    "별",
+    "서랍",
+    "찬장",
+    "딸기",
+    "딸기",
+    "민트",
+    "솥",
+    "60",
+    "80",
+    "40",
+    "은거울",
+    "달 돌",
+    "달 돌",
+    "달 돌",
+    "달 돌",
+    "서랍",
+    "금형",
+    "달빛 선반",
+    "정원 문",
+    "좌하",
+    "모이통",
+    "온실",
+    "별 화분",
+    "제과실",
+    "1",
+    "4",
+    "2",
+    "5",
+    "3",
+    "6",
+    "체리",
+    "계약서 뒤집기",
+    "작은 집을 짓는다",
+    "이야기 마치기",
+  );
+  assert.equal(ui.ending(), "작은 과자집");
+});
+test("8월 31일 · 휴대폰부터 앨범까지 화면 입력 및 이어하기", (t) => {
+  const ui = mount(t, require("./Summer.tsx").Summer);
+  explore(
+    ui,
+    "주방",
+    "벽 달력",
+    "지난달",
+    "덮기",
+    "작은 방",
+    "휴대폰",
+    "0",
+    "7",
+    "2",
+    "1",
+    "잠금 해제",
+    "엄마",
+    "닫기",
+    "일기장",
+    "봉숭아",
+    "옥수수",
+    "불꽃",
+    "이불",
+    "덮기",
+    "주방",
+    "아침",
+    "심부름",
+    "창고",
+    "K-27",
+    "공기",
+    "마당",
+    "뒷바퀴",
+    "공기",
+    "K-27",
+    "마당",
+    "슈퍼",
+    "두부",
+    "콩나물",
+    "달걀",
+    "계산대",
+    "바나나",
+  );
+  ui.resume();
+  explore(
+    ui,
+    "평상",
+    "문자",
+    "우체통",
+    "운동장",
+    "큰 나무",
+    "납작한 돌",
+    "낮게",
+    "일기",
+    "양철 상자",
+  );
+  for (const [i, n] of [9, 1, 3, 5].entries())
+    for (let j = 0; j < n; j++) ui.tap(["▲", i]);
+  explore(
+    ui,
+    "걸쇠 당기기",
+    "뒷면",
+    "학교",
+    "윗길",
+    "모자",
+    "충전기",
+    "일기장",
+    "옷",
+    "세면",
+    "가방",
+    "책과",
+    "옷과",
+    "모자",
+    "전화",
+    "할머니",
+    "사진봉투",
+    "앨범 덮기",
+  );
+  assert.equal(ui.ending(), "다음 여름에");
+});
+for (const platform of ["ios", "android"])
+  test(
+    platform + " · 소등 새 게임과 이어하기에서 입장 전 안내 확인",
+    async (t) => {
+      const db = new Map();
+      native["./Account"] = {
+        client: null,
+        watchAccount: (fn) => {
+          fn("guest");
+        },
+      };
+      native["./CloudPanel"] = { cloudReady: false };
+      native["@expo/vector-icons"] = { Ionicons: "Icon" };
+      native["@react-native-async-storage/async-storage"] = {
+        __esModule: true,
+        default: {
+          getItem: async (k) => db.get(k) || null,
+          setItem: async (k, v) => db.set(k, v),
+        },
+      };
+      native["react-native-safe-area-context"].SafeAreaProvider = "Provider";
+      Object.assign(native["react-native"], {
+        Image: "Image",
+        Switch: "Switch",
+        KeyboardAvoidingView: "KeyboardAvoidingView",
+        Platform: { OS: platform },
+        useColorScheme: () => (platform === "ios" ? "dark" : "light"),
+      });
+      require.extensions[".png"] = require.extensions[".jpg"];
+      delete require.cache[require.resolve("./App.tsx")];
+      const App = require("./App.tsx").default;
+      let tree;
+      await act(async () => {
+        tree = create(React.createElement(App));
+      });
+      t.after(() => act(() => tree.unmount()));
+      const hit = async (s) => {
+        const buttons = tree.root.findAllByType("Pressable");
+        const b = buttons.find(
+          (b) =>
+            b.props.accessibilityLabel === s ||
+            b.findAllByType("Text").some((x) => x.props.children === s),
+        );
+        assert.ok(
+          b,
+          s +
+            " missing: " +
+            tree.root.findAllByType("Text").map((t) => t.props.children),
+        );
+        await act(async () => b.props.onPress());
+      };
+      for (const key of [
+        "게스트로 둘러보기",
+        "소등",
+        "플레이 시작",
+        "돌아가기",
+        "플레이 시작",
+        "확인하고 입장",
+        "주울까?",
+        "☰",
+        "저장하고 나가기",
+        "이어서 플레이",
+        "돌아가기",
+        "이어서 플레이",
+      ])
+        await hit(key);
+      assert.deepEqual(
+        tree.root
+          .findAllByType("Switch")
+          .map((s) => s.props.accessibilityLabel),
+        ["효과음", "화면 흔들림"],
+      );
+      assert.equal(
+        JSON.parse(db.get("player-v1:guest")).saves.night.room,
+        "307호 입원 병실",
+      );
+      await hit("확인하고 입장");
+      assert.ok(
+        tree.root
+          .findAllByType("Text")
+          .some((t) => t.props.children === "307호 입원 병실"),
+      );
+    },
+  );
