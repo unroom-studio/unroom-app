@@ -53,6 +53,14 @@ export function useSession(
         elapsed: read(),
       });
   }
+  const generation = useRef(0);
+  function silence() {
+    generation.current++;
+    for (const player of Object.values(latest.current.sounds)) player.pause?.();
+  }
+  useEffect(() => {
+    if (!props.sound) silence();
+  }, [props.sound]);
   function sync() {
     if (!latest.current.props.music) {
       bg.pause?.();
@@ -60,7 +68,7 @@ export function useSession(
     }
     if (clock.active && !clock.paused) {
       bg.loop = true;
-      bg.volume = theme === "night" ? 0.43 : 0.34;
+      bg.volume = theme === "night" ? 0.22 : 0.34;
       bg.play();
     } else bg.pause();
   }
@@ -77,8 +85,7 @@ export function useSession(
       sync();
       if (!clock.active) {
         save();
-        for (const sound of Object.values(latest.current.sounds))
-          sound.pause?.();
+        silence();
       }
     });
     const interval = setInterval(() => {
@@ -100,12 +107,19 @@ export function useSession(
     if (!clock.active || clock.finished) return;
     const heavy = key === "step" || key === "knock" || key === "miss";
     if (latest.current.props.sound) {
-      const sound = sounds[key];
+      const sound = sounds[key],
+        request = generation.current;
       if (sound.seekTo)
         void sound
           .seekTo(0)
           .then(() => {
-            if (clock.active && !clock.finished) sound.play();
+            if (
+              request === generation.current &&
+              latest.current.props.sound &&
+              clock.active &&
+              !clock.finished
+            )
+              sound.play();
           })
           .catch(() => {});
     }

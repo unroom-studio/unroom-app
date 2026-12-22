@@ -260,7 +260,7 @@ function Shell() {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        minHeight: 52,
+        minHeight: page === "입장 전 안내" ? 44 : 52,
       }}
     >
       {txt(label)}
@@ -390,13 +390,31 @@ function Shell() {
     .filter((h) => h.id === recent?.id && h.elapsed !== undefined)
     .map((h) => h.elapsed!);
   const best = times.reduce((a, b) => Math.min(a, b), Infinity);
+  const played = useRef<Profile["history"][number] | undefined>(undefined);
   useEffect(() => {
-    if (page === "플레이 완료" && settings.sound && fanfare.seekTo)
-      void fanfare
-        .seekTo(0)
-        .then(() => fanfare.play())
-        .catch(() => {});
-  }, [page]);
+    if (
+      page !== "플레이 완료" ||
+      !recent ||
+      !settings.sound ||
+      !fanfare.seekTo ||
+      played.current === recent
+    )
+      return;
+    let active = true;
+    void fanfare
+      .seekTo(0)
+      .then(() => {
+        if (active) {
+          played.current = recent;
+          fanfare.play();
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      fanfare.pause?.();
+    };
+  }, [page, recent, settings.sound]);
 
   const exit = () => route((s) => s.slice(0, -2));
   const erase = (key: string) =>
@@ -779,7 +797,7 @@ function Shell() {
               source={theme.image}
               style={{
                 width: "100%",
-                aspectRatio: id === "night" ? 2.1 : 1.5,
+                aspectRatio: id === "night" ? 2.8 : 1.5,
                 borderRadius: 16,
               }}
             />
@@ -796,14 +814,25 @@ function Shell() {
             )}
             {txt(
               id === "night"
-                ? "갑작스러운 소리와 추격, 위협적인 실루엣과 화면 흔들림이 있어요. 공포 연출에 민감하다면 입장을 피해주세요. 볼륨을 낮추고 불편하면 중단하세요."
+                ? "갑작스러운 소리와 추격, 위협적인 형체, 화면 흔들림과 진동이 있어요. 볼륨을 낮추고 불편하면 즉시 중단하세요."
                 : "진행 상황은 이 기기에 자동 저장됩니다.",
             )}
             {id === "night" && (
               <>
-                {toggle("효과음", "sound")}
-
-                {toggle("화면 흔들림", "motion")}
+                <View
+                  style={{
+                    backgroundColor: card,
+                    paddingHorizontal: 14,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: line,
+                  }}
+                >
+                  {toggle("배경 음악", "music")}
+                  {toggle("효과음", "sound")}
+                  {toggle("진동", "vibration")}
+                  {toggle("화면 흔들림", "motion")}
+                </View>
               </>
             )}
             <View style={{ flex: 1 }} />
