@@ -7,6 +7,7 @@ import { CloudPanel, cloudReady } from "./CloudPanel";
 import { client, Login, watchAccount, signOut } from "./Account";
 import React, { useState, useEffect, useRef } from "react";
 import {
+  AccessibilityInfo,
   Alert,
   BackHandler,
   Image,
@@ -47,6 +48,28 @@ export default function App() {
   );
 }
 function Shell() {
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => {
+    if (!AccessibilityInfo?.isReduceMotionEnabled) return;
+    let live = true,
+      changed = false;
+    const listener = AccessibilityInfo.addEventListener(
+      "reduceMotionChanged",
+      (value) => {
+        changed = true;
+        setReduceMotion(value);
+      },
+    );
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .then((value) => {
+        if (live && !changed) setReduceMotion(value);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+      listener.remove();
+    };
+  }, []);
   const [settings, setSettings] = useState(defaults),
     [data, setData] = useState<Profile>(empty);
   const [stack, route] = useState(["시작"]),
@@ -176,6 +199,12 @@ function Shell() {
     });
     return () => h.remove();
   }, [page, stack.length]);
+  const target = {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  } as const;
   const icon = (name: Icon, size = 22, color = fg) => (
     <Ionicons name={name} size={size} color={color} />
   );
@@ -183,6 +212,7 @@ function Shell() {
     <Text
       style={{
         color,
+        flexShrink: 1,
         fontSize: size,
         fontWeight: bold ? "700" : "400",
         lineHeight: Math.round(size * 1.5),
@@ -242,7 +272,7 @@ function Shell() {
             alignItems: "center",
             borderWidth: 1,
             borderColor: x === sel ? fg : line,
-            minHeight: 44,
+            minHeight: 48,
             justifyContent: "center",
             borderRadius: 12,
             backgroundColor: x === sel ? fg : card,
@@ -262,15 +292,23 @@ function Shell() {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        minHeight: page === "입장 전 안내" ? 44 : 52,
+        minHeight: page === "입장 전 안내" ? 48 : 52,
       }}
     >
-      {txt(label)}
+      <View style={{ flex: 1 }}>
+        {txt(label)}
+        {key === "motion" &&
+          reduceMotion &&
+          txt("기기의 동작 줄이기 적용 중", 14, false, sub)}
+      </View>
       <Switch
+        accessibilityRole="button"
+        style={target}
         accessibilityLabel={label}
-        trackColor={{ false: line, true: fg }}
+        trackColor={{ false: dark ? "#777e79" : "#858883", true: fg }}
         thumbColor={bg}
-        value={settings[key]}
+        disabled={key === "motion" && reduceMotion}
+        value={key === "motion" && reduceMotion ? false : settings[key]}
         onValueChange={(v) => config({ [key]: v })}
       />
     </View>
@@ -452,7 +490,12 @@ function Shell() {
                 source={require("./unroom.png")}
                 style={{ width: 128, height: 128, borderRadius: 30 }}
               />
-              {txt("UNROOM", 44, true)}
+              <Text
+                allowFontScaling={false}
+                style={{ fontSize: 44, fontWeight: "700", color: fg }}
+              >
+                UNROOM
+              </Text>
             </View>
             {client ? (
               <>
@@ -521,7 +564,7 @@ function Shell() {
                 flexDirection: "row",
                 gap: 9,
                 alignItems: "center",
-                minHeight: 44,
+                minHeight: 48,
               }}
             >
               <Image
@@ -530,7 +573,8 @@ function Shell() {
               />
               <View style={{ flex: 1 }}>{txt("UNROOM", 23, true)}</View>
               <Pressable
-                hitSlop={12}
+                accessibilityRole="button"
+                style={target}
                 accessibilityLabel="검색"
                 onPress={() => route(["탐색"])}
               >
@@ -544,13 +588,18 @@ function Shell() {
                 borderTopWidth: 1,
                 borderColor: line,
                 paddingTop: 14,
+                flexWrap: "wrap",
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "space-between",
               }}
             >
               {txt("새로운 테마", 21, true)}
-              <Pressable hitSlop={10} onPress={() => route(["탐색"])}>
+              <Pressable
+                accessibilityRole="button"
+                style={target}
+                onPress={() => route(["탐색"])}
+              >
                 {txt("전체 보기", 15, true, sub)}
               </Pressable>
             </View>
@@ -580,7 +629,11 @@ function Shell() {
             <View
               style={{ flexDirection: "row", gap: 12, alignItems: "center" }}
             >
-              <Pressable style={{ padding: 15 }} onPress={reset}>
+              <Pressable
+                accessibilityRole="button"
+                style={{ padding: 15, minHeight: 48 }}
+                onPress={reset}
+              >
                 {txt("초기화")}
               </Pressable>
               <View style={{ flex: 1 }}>
@@ -608,15 +661,17 @@ function Shell() {
               >
                 {icon("search-outline", 22, sub)}
                 <TextInput
-                  accessibilityLabel="테마 검색"
                   value={query}
                   onChangeText={search}
+                  accessibilityLabel="테마 이름, 장르 검색"
                   placeholder="테마 이름, 장르 검색"
                   placeholderTextColor={sub}
-                  style={{ flex: 1, minHeight: 48, color: fg, fontSize: 15 }}
+                  style={{ flex: 1, minHeight: 48, color: fg, fontSize: 16 }}
                 />
                 {!!query && (
                   <Pressable
+                    accessibilityRole="button"
+                    style={target}
                     accessibilityLabel="검색어 지우기"
                     onPress={() => search("")}
                   >
@@ -625,7 +680,8 @@ function Shell() {
                 )}
               </View>
               <Pressable
-                hitSlop={9}
+                accessibilityRole="button"
+                style={target}
                 accessibilityLabel="필터"
                 onPress={() => go("테마 필터")}
               >
@@ -647,7 +703,11 @@ function Shell() {
                 19,
                 true,
               )}
-              <Pressable hitSlop={10} onPress={() => go("테마 필터")}>
+              <Pressable
+                accessibilityRole="button"
+                style={target}
+                onPress={() => go("테마 필터")}
+              >
                 {txt((sort ? "짧은 시간순" : "기본순") + " ▾", 14, false, sub)}
               </Pressable>
             </View>
@@ -1158,7 +1218,7 @@ function Shell() {
         music={settings.music}
         vibration={settings.vibration}
         sound={settings.sound}
-        motion={settings.motion}
+        motion={settings.motion && !reduceMotion}
         save={(p) => change({ saves: { ...latest.current.saves, [id]: p } })}
         finish={(ending, elapsed) => {
           const saves = { ...latest.current.saves };
@@ -1181,14 +1241,19 @@ function Shell() {
       {stack.length > 1 ? (
         <View
           style={{
-            height: 54,
+            minHeight: 54,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
             paddingHorizontal: 20,
           }}
         >
-          <Pressable hitSlop={12} accessibilityLabel="뒤로" onPress={back}>
+          <Pressable
+            accessibilityRole="button"
+            style={target}
+            accessibilityLabel="뒤로"
+            onPress={back}
+          >
             {icon(Platform.OS === "ios" ? "chevron-back" : "arrow-back")}
           </Pressable>
           {txt(
@@ -1200,14 +1265,16 @@ function Shell() {
           )}
           {page === "테마 정보" ? (
             <Pressable
-              hitSlop={12}
+              accessibilityRole="button"
+              style={target}
+              accessibilityState={{ selected: like }}
               accessibilityLabel="테마 저장 전환"
               onPress={remember}
             >
               {icon(like ? "bookmark" : "bookmark-outline")}
             </Pressable>
           ) : (
-            <View style={{ width: 22 }} />
+            <View style={{ width: 48 }} />
           )}
         </View>
       ) : null}
@@ -1264,7 +1331,7 @@ function Shell() {
                 />
               )}
               {icon((icons[i] + "-outline") as Icon, 22, t === page ? fg : sub)}
-              {txt(t, 12, t === page, t === page ? fg : sub)}
+              {txt(t, 13, t === page, t === page ? fg : sub)}
             </Pressable>
           ))}
         </View>

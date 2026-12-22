@@ -101,25 +101,27 @@ export function Player({
       {s}
     </Text>
   );
-  const btn = (s: string, fn: () => void) => (
+  const btn = (s: string, fn: () => void, description?: string) => (
     <Pressable
       accessibilityRole="button"
       key={s}
+      accessibilityLabel={description}
       onPress={() => {
         if (/^[0-9▲▼⌫]$/.test(s)) cue("tap");
         fn();
       }}
       style={({ pressed }) => ({
-        backgroundColor: pressed ? "#dfbf99" : "#ffffffaa",
+        backgroundColor: pressed ? "#dfbf99" : "#fffffff2",
         borderRadius: 13,
-        paddingHorizontal: 14,
+        paddingHorizontal: description ? 4 : 12,
         paddingVertical: 12,
-        minHeight: 46,
+        minHeight: 48,
+        minWidth: 48,
         alignItems: "center",
         justifyContent: "center",
       })}
     >
-      {text(s, 15, true)}
+      {text(s, 16, true)}
     </Pressable>
   );
   const shade = sc.tone ? "#0b211e" : "#32141b";
@@ -136,7 +138,7 @@ export function Player({
           style={{ flex: 1 }}
           colors={[
             shade + "ed",
-            shade + "05",
+            shade + "38",
             shade + "00",
             shade + "df",
             shade,
@@ -225,7 +227,7 @@ export function Player({
                           borderWidth: 1.5,
                           borderColor: "white",
                           borderRadius: 20,
-                          backgroundColor: "#23160a66",
+                          backgroundColor: "#1c100bcc",
                           alignItems: "center",
                           justifyContent: "center",
                         }}
@@ -245,7 +247,7 @@ export function Player({
             </View>
             <View
               style={{
-                backgroundColor: "transparent",
+                backgroundColor: shade + "90",
                 marginHorizontal: 12,
                 padding: 17,
                 borderRadius: 20,
@@ -294,7 +296,14 @@ export function Player({
                     key={k}
                     accessibilityRole="button"
                     accessibilityLabel={k === "조사" ? "조사할 곳" : k}
-                    style={{ alignItems: "center", gap: 5, padding: 10 }}
+                    style={{
+                      flex: 1,
+                      minWidth: 48,
+                      minHeight: 48,
+                      alignItems: "center",
+                      gap: 5,
+                      paddingVertical: 10,
+                    }}
                     onPress={() => open(k)}
                   >
                     <Ionicons
@@ -311,7 +320,13 @@ export function Player({
                       color="#ffecd3"
                       size={21}
                     />
-                    <Text style={{ color: "#ffecd3", fontSize: 13 }}>
+                    <Text
+                      style={{
+                        color: "#ffecd3",
+                        fontSize: 14,
+                        textAlign: "center",
+                      }}
+                    >
                       {k === "조사" ? "조사할 곳" : k}
                     </Text>
                   </Pressable>
@@ -377,7 +392,7 @@ export function Player({
                         }}
                       >
                         <LinearGradient
-                          colors={["#07152490", "#07152425", "#02140bd9"]}
+                          colors={["#071524cf", "#0715246e", "#02140bd9"]}
                           style={{ flex: 1 }}
                         >
                           <Pressable
@@ -440,7 +455,7 @@ export function Player({
                         style={{
                           backgroundColor: lock?.digits ? "#e6ebe2" : cream,
                           maxHeight: "100%",
-                          padding: 20,
+                          padding: lock ? 10 : 20,
                           borderRadius: 22,
                         }}
                       >
@@ -525,9 +540,17 @@ export function Player({
                                         key={i}
                                         style={{ alignItems: "center" }}
                                       >
-                                        {btn("▲", () => turn(1))}
+                                        {btn(
+                                          "▲",
+                                          () => turn(1),
+                                          i + 1 + "번째 자리 " + d + " 올리기",
+                                        )}
                                         {text(d, 28, true)}
-                                        {btn("▼", () => turn(-1))}
+                                        {btn(
+                                          "▼",
+                                          () => turn(-1),
+                                          i + 1 + "번째 자리 " + d + " 내리기",
+                                        )}
                                       </View>
                                     );
                                   })}
