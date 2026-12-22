@@ -30,7 +30,12 @@ export function validProfile(p: unknown): p is Profile {
         isMap(h) &&
         game(h.id) &&
         text(h.ending, 120) &&
-        Number.isSafeInteger(h.date),
+        Number.isSafeInteger(h.date) &&
+        (h.elapsed === undefined ||
+          (Number.isSafeInteger(h.elapsed) &&
+            typeof h.elapsed === "number" &&
+            h.elapsed >= 0 &&
+            h.elapsed < 1e12)),
     )
   )
     return false;

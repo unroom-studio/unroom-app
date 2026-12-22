@@ -9,8 +9,11 @@ export type Progress = {
 export type GameProps = {
   initial?: Progress;
   save: (p: Progress) => void;
-  finish: (ending: string) => void;
+  finish: (ending: string, elapsed: number) => void;
   leave: () => void;
+  controls?: import("react").ReactNode;
+  music?: boolean;
+  vibration?: boolean;
   sound: boolean;
   motion: boolean;
 };
@@ -24,7 +27,12 @@ export type Theme = {
   story: string;
   game?: ComponentType<GameProps>;
 };
-export type RecordEntry = { id: string; ending: string; date: number };
+export type RecordEntry = {
+  id: string;
+  ending: string;
+  date: number;
+  elapsed?: number;
+};
 export type Profile = {
   name: string;
   likes: string[];

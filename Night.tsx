@@ -1,3 +1,5 @@
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import React, { useRef, useState, useEffect } from "react";
 import {
   AppState,
@@ -12,7 +14,7 @@ import {
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useAudioPlayer } from "expo-audio";
+import { useSession } from "./Session";
 import type { GameProps, Progress } from "./GameTypes";
 import {
   tick,
@@ -70,12 +72,22 @@ export function Night(props: GameProps) {
     dead = r === "실패",
     done = r === "병원 밖",
     dark = f.charge <= 0 && !f.chase && !f.hide && !dead && !done;
-  const shake = useRef(new Animated.Value(0)).current,
-    foot = useAudioPlayer(require("./foot.wav"));
+  const {
+    cue,
+    save: checkpoint,
+    finish,
+    shake,
+    clock,
+  } = useSession(
+    props,
+    p,
+    "night",
+    dead || done || panel === "메뉴" || panel === "힌트",
+  );
   const store = (n: Progress, save = true) => {
     ref.current = n;
     paint(n);
-    if (save) props.save({ ...n, updated: Date.now() });
+    if (save) checkpoint(n);
   };
   function patch(
     set: Record<string, number>,
@@ -84,7 +96,10 @@ export function Night(props: GameProps) {
     take: string[] = [],
   ) {
     const items = p.items.filter((i) => !take.includes(i));
-    if (add && !items.includes(add)) items.push(add);
+    if (add && !items.includes(add)) {
+      items.push(add);
+      cue("find");
+    }
     store({ ...p, room, items, flags: { ...f, ...set } });
   }
   const go = (room: string) => {
@@ -92,45 +107,20 @@ export function Night(props: GameProps) {
     say("");
     patch({}, room);
   };
-  const pulse = () => {
-    if (props.sound) {
-      foot
-        .seekTo(0)
-        .then(() => foot.play())
-        .catch(() => {});
-    }
-    if (props.motion)
-      Animated.sequence([
-        Animated.timing(shake, {
-          toValue: 4,
-          duration: 42,
-          useNativeDriver: true,
-        }),
-        Animated.timing(shake, {
-          toValue: -3,
-          duration: 55,
-          useNativeDriver: true,
-        }),
-        Animated.timing(shake, {
-          toValue: 0,
-          duration: 80,
-          useNativeDriver: true,
-        }),
-      ]).start();
-  };
+  const pulse = () => cue("step");
   const menu = () => {
     select([]);
     show("메뉴");
   };
   useEffect(() => {
-    props.save(ref.current);
+    checkpoint(ref.current);
     const b = BackHandler.addEventListener("hardwareBackPress", () => {
       menu();
       return true;
     });
     const a = AppState.addEventListener("change", (s) => {
       if (s !== "active") {
-        props.save(ref.current);
+        checkpoint(ref.current);
         menu();
       }
     });
@@ -146,6 +136,10 @@ export function Night(props: GameProps) {
       beat = 0,
       saved = last;
     const timer = setInterval(() => {
+      if (!clock.active) {
+        last = Date.now();
+        return;
+      }
       const now = Date.now(),
         old = ref.current,
         n = tick(old, now - last);
@@ -188,6 +182,7 @@ export function Night(props: GameProps) {
   }
   function battery(k: string) {
     if (f[k]) return say("비어 있다.");
+    cue("find");
     patch({ [k]: 1, spare: f.spare + 1 });
     say(
       k === "drawer"
@@ -211,7 +206,10 @@ export function Night(props: GameProps) {
     <Pressable
       accessibilityRole="button"
       key={s}
-      onPress={fn}
+      onPress={() => {
+        cue("tap");
+        fn();
+      }}
       style={({ pressed }) => ({
         borderWidth: 1,
         borderColor: on ? "#c5e2e1" : "#3c484c",
@@ -246,7 +244,7 @@ export function Night(props: GameProps) {
     show("");
   };
   const noise = () => {
-    pulse();
+    cue("knock");
     if (f.noise >= 60 && !f.first) trigger(0);
     else {
       patch({ noise: Math.min(95, f.noise + 35) });
@@ -273,7 +271,7 @@ export function Night(props: GameProps) {
   } else if (done) {
     line =
       "차가운 새벽 공기. 등 뒤에서 병원 문이 닫혔다.\n307호의 불이 마지막으로 꺼졌다.";
-    actions = [btn("병동을 벗어난다", () => props.finish("소등"))];
+    actions = [btn("병동을 벗어난다", () => finish("소등"))];
   } else if (r === "암실") {
     line = "아무것도 보이지 않는다. 손끝에 무언가 차갑고 단단한 것이 닿았다.";
     actions = [btn("주울까?", () => patch({}, rooms[0], "손전등"))];
@@ -321,7 +319,7 @@ export function Night(props: GameProps) {
             42,
             "호출기",
             () => {
-              pulse();
+              cue(f.call ? "knock" : "call");
               patch({ call: (f.call || 0) + 1 });
               say(
                 f.call
@@ -408,7 +406,7 @@ export function Night(props: GameProps) {
             "야간 인계",
             () =>
               say(
-                "01:09 309호 전실. 01:22 311호 퇴원. 01:36 308호 수액 교체 요청. 접수순 처리. 공실은 차단.",
+                "01:12 309호 전실. 01:46 311호 퇴원. 02:15 308호 수액 교체 요청. 접수순 처리. 공실은 차단.",
               ),
           ],
           [57, 40, "환자 호출", () => show("환자 호출")],
@@ -518,10 +516,11 @@ export function Night(props: GameProps) {
   if (panel === "메뉴")
     page = (
       <>
+        {props.controls}
         {btn("계속하기", () => show(""))}
         {btn("힌트", () => show("힌트"))}
         {btn("저장하고 나가기", () => {
-          props.save(ref.current);
+          checkpoint(ref.current);
           props.leave();
         })}
       </>
@@ -668,12 +667,36 @@ export function Night(props: GameProps) {
               source={require("./station.jpg")}
               resizeMode="stretch"
               style={{
-                paddingTop: 72,
-                paddingHorizontal: 26,
+                paddingTop: 84,
+                paddingHorizontal: 20,
                 paddingBottom: 32,
                 gap: 6,
               }}
             >
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  padding: 6,
+                  backgroundColor: "#222829",
+                }}
+              >
+                {text("병동  03", 13)}
+                {text("미처리  " + (3 - (f.calls || 0)) + "건", 13, "#ffae90")}
+              </View>
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  paddingHorizontal: 6,
+                }}
+              >
+                {["병실", "접수 시각", "처리 상태"].map((k) => (
+                  <Text key={k} style={{ fontSize: 12, color: "#d2d4cc" }}>
+                    {k}
+                  </Text>
+                ))}
+              </View>
               {[308, 309, 311].map((x, i) => {
                 const cleared = [309, 311, 308]
                   .slice(0, f.calls || 0)
@@ -688,9 +711,13 @@ export function Night(props: GameProps) {
                       disabled: cleared,
                     }}
                     disabled={cleared}
-                    onPress={() => patch({ target: x })}
+                    onPress={() => {
+                      cue("call");
+                      patch({ target: x });
+                    }}
                     style={{
-                      padding: 14,
+                      padding: 7,
+                      minHeight: 48,
                       opacity: cleared ? 0.45 : 1,
                       flexDirection: "row",
                       alignItems: "center",
@@ -702,32 +729,40 @@ export function Night(props: GameProps) {
                   >
                     <View
                       style={{
-                        width: 9,
-                        height: 9,
-                        borderRadius: 5,
-                        backgroundColor: cleared ? "#384743" : "#ff7867",
+                        backgroundColor: "#c9c5b3",
+                        borderRadius: 3,
+                        padding: 5,
                       }}
-                    />
-                    {text(x + "호")}
+                    >
+                      {text(x + "호", 13, "#191918")}
+                    </View>
+                    {text(["02:15", "01:12", "01:46"][i], 15, "#afe5d7")}
                     {text(
-                      cleared ? "처리됨" : ["01:36", "01:09", "01:22"][i],
-                      15,
-                      "#bad1c9",
+                      cleared ? "처리됨" : "● 호출 중",
+                      13,
+                      cleared ? "#ccc" : "#ff9983",
                     )}
                   </Pressable>
                 );
               })}
+              <View style={{ flexDirection: "row", gap: 7 }}>
+                {["확인", "차단"].map((s, i) => (
+                  <View key={s} style={{ flex: 1 }}>
+                    {btn(s, () => {
+                      const n = f.calls || 0;
+                      if (!f.target) return say("호출을 먼저 선택하자.");
+                      if (
+                        f.target !== [309, 311, 308][n] ||
+                        i !== (n === 2 ? 0 : 1)
+                      )
+                        return trigger(2);
+                      patch({ calls: n + 1, target: 0 });
+                      say("호출이 멎었다.");
+                    })}
+                  </View>
+                ))}
+              </View>
             </ImageBackground>
-            {["확인", "차단"].map((s, i) =>
-              btn(s, () => {
-                const n = f.calls || 0;
-                if (!f.target) return say("호출을 먼저 선택하자.");
-                if (f.target !== [309, 311, 308][n] || i !== (n === 2 ? 0 : 1))
-                  return trigger(2);
-                patch({ calls: n + 1, target: 0 });
-                say("호출이 멎었다.");
-              }),
-            )}
           </>
         )}
       </>
@@ -854,7 +889,12 @@ export function Night(props: GameProps) {
         >
           <SafeAreaView style={{ flex: 1 }}>
             <View
-              style={{ backgroundColor: "#06090be8", padding: 14, gap: 10 }}
+              style={{
+                backgroundColor: "#040608d9",
+                paddingHorizontal: 14,
+                paddingBottom: 5,
+                gap: 4,
+              }}
             >
               <View
                 style={{
@@ -863,8 +903,17 @@ export function Night(props: GameProps) {
                   justifyContent: "space-between",
                 }}
               >
-                {text(dead ? "GAME OVER" : r, 18)}
-                {btn("☰", menu)}
+                <View style={{ width: 44 }} />
+                {text(dead ? "GAME OVER" : r === "암실" ? "" : r, 16)}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="☰"
+                  accessibilityHint="설정과 저장 메뉴 열기"
+                  onPress={menu}
+                  style={{ padding: 11 }}
+                >
+                  <Ionicons name="settings-outline" size={22} color="#eeeeec" />
+                </Pressable>
               </View>
               {!dead && !done && r !== "암실" && (
                 <View style={{ height: 4, backgroundColor: "#344040" }}>
@@ -906,6 +955,7 @@ export function Night(props: GameProps) {
                   accessibilityRole="button"
                   accessibilityLabel={s}
                   onPress={() => {
+                    if (s !== "호출기") cue("tap");
                     say("");
                     fn();
                   }}
@@ -944,7 +994,11 @@ export function Night(props: GameProps) {
                 </Pressable>
               ))}
             </View>
-            <View style={{ maxHeight: "39%", backgroundColor: "#06090bf0" }}>
+            <LinearGradient
+              colors={["#03050800", "#030508eb", "#030508"]}
+              locations={[0, 0.28, 1]}
+              style={{ maxHeight: "42%", paddingTop: 32 }}
+            >
               <ScrollView contentContainerStyle={{ padding: 18, gap: 10 }}>
                 {r !== "암실" &&
                   text(
@@ -972,7 +1026,7 @@ export function Night(props: GameProps) {
                   </View>
                 )}
               </ScrollView>
-            </View>
+            </LinearGradient>
           </SafeAreaView>
         </ImageBackground>
       </Animated.View>
