@@ -330,7 +330,7 @@ export function Night(props: GameProps) {
               );
             },
           ],
-          [75, 65, "사물함", () => show("공구 상자")],
+          [75, 65, "공구 상자", () => show("공구 상자")],
           [
             66,
             44,
