@@ -193,6 +193,7 @@ export function Night(props: GameProps) {
   const text = (s: string, size = 16, color = "#e1e8e9") => (
     <Text
       style={{
+        flexShrink: 1,
         fontSize: size,
         lineHeight: size * 1.5,
         color,
@@ -202,10 +203,12 @@ export function Night(props: GameProps) {
       {s}
     </Text>
   );
-  const btn = (s: string, fn: () => void, on = false) => (
+  const btn = (s: string, fn: () => void, on = false, description?: string) => (
     <Pressable
       accessibilityRole="button"
       key={s}
+      accessibilityState={on ? { selected: true } : undefined}
+      accessibilityLabel={description}
       onPress={() => {
         cue("tap");
         fn();
@@ -215,13 +218,20 @@ export function Night(props: GameProps) {
         borderColor: on ? "#c5e2e1" : "#3c484c",
         borderRadius: 9,
         backgroundColor: pressed || on ? "#394c52" : "#192124",
-        paddingHorizontal: 14,
         paddingVertical: 12,
         alignItems: "center",
-        minHeight: 46,
+        minWidth: 48,
+        minHeight: 48,
+        justifyContent: "center",
+        paddingHorizontal: description ? 5 : 14,
       })}
     >
-      {text(s, 15)}
+      {text(s, 16)}
+      {on && s !== "●" && (
+        <Text style={{ position: "absolute", right: 8, top: 5, color: "#fff" }}>
+          ✓
+        </Text>
+      )}
     </Pressable>
   );
   const bag = () => {
@@ -559,18 +569,30 @@ export function Night(props: GameProps) {
     );
   if (panel === "벽시계")
     page = (
-      <Pressable
-        onLongPress={() => patch({ flip: f.flip ? 0 : 1 })}
-        delayLongPress={450}
-        accessibilityLabel="길게 눌러 시계 뒤집기"
-        style={{ alignItems: "center", padding: 40 }}
-      >
-        {text(
-          !f.flip ? "◷  02:17" : f.clock ? "−  빈 전지함  ＋" : "−  ▰▰▰  ＋",
-          26,
-        )}
+      <>
+        <Pressable
+          onLongPress={() => patch({ flip: f.flip ? 0 : 1 })}
+          delayLongPress={450}
+          accessibilityRole="button"
+          accessibilityActions={[{ name: "activate", label: "시계 뒤집기" }]}
+          onAccessibilityAction={() => patch({ flip: f.flip ? 0 : 1 })}
+          accessibilityLabel="길게 눌러 시계 뒤집기"
+          accessibilityValue={{
+            text: f.flip
+              ? f.clock
+                ? "뒷면, 빈 전지함"
+                : "뒷면, 건전지 있음"
+              : "앞면, 두 시 십칠 분",
+          }}
+          style={{ alignItems: "center", padding: 40 }}
+        >
+          {text(
+            !f.flip ? "◷  02:17" : f.clock ? "−  빈 전지함  ＋" : "−  ▰▰▰  ＋",
+            26,
+          )}
+        </Pressable>
         {f.flip && !f.clock && btn("건전지 꺼내기", () => battery("clock"))}
-      </Pressable>
+      </>
     );
   if (panel.startsWith("획득 ")) {
     const s = panel.slice(3);
@@ -616,9 +638,19 @@ export function Night(props: GameProps) {
               );
             return (
               <View key={i} style={{ alignItems: "center" }}>
-                {btn("▲", () => turn(1))}
+                {btn(
+                  "▲",
+                  () => turn(1),
+                  false,
+                  i + 1 + "번째 자리 " + d + " 올리기",
+                )}
                 {text(d, 30)}
-                {btn("▼", () => turn(-1))}
+                {btn(
+                  "▼",
+                  () => turn(-1),
+                  false,
+                  i + 1 + "번째 자리 " + d + " 내리기",
+                )}
               </View>
             );
           })}
@@ -706,6 +738,11 @@ export function Night(props: GameProps) {
                     key={x}
                     accessibilityRole="button"
                     accessibilityLabel={x + "호"}
+                    accessibilityValue={{
+                      text:
+                        ["02:15", "01:12", "01:46"][i] +
+                        (cleared ? " 처리됨" : " 호출 중"),
+                    }}
                     accessibilityState={{
                       selected: f.target === x,
                       disabled: cleared,
@@ -718,7 +755,8 @@ export function Night(props: GameProps) {
                     style={{
                       padding: 7,
                       minHeight: 48,
-                      opacity: cleared ? 0.45 : 1,
+                      flexWrap: "wrap",
+                      gap: 4,
                       flexDirection: "row",
                       alignItems: "center",
                       justifyContent: "space-between",
@@ -738,9 +776,13 @@ export function Night(props: GameProps) {
                     </View>
                     {text(["02:15", "01:12", "01:46"][i], 15, "#afe5d7")}
                     {text(
-                      cleared ? "처리됨" : "● 호출 중",
+                      cleared
+                        ? "처리됨"
+                        : f.target === x
+                          ? "✓ 선택"
+                          : "● 호출 중",
                       13,
-                      cleared ? "#ccc" : "#ff9983",
+                      cleared ? "#ccc" : "#ffbaa9",
                     )}
                   </Pressable>
                 );
@@ -818,6 +860,12 @@ export function Night(props: GameProps) {
                   bits & (1 << i) ? "●" : "○",
                   () => patch({ bits: circuit(bits, i) }),
                   !!(bits & (1 << i)),
+                  Math.floor(i / 3) +
+                    1 +
+                    "행 " +
+                    ((i % 3) + 1) +
+                    "열 접점 " +
+                    (bits & (1 << i) ? "연결" : "끊김"),
                 )}
               </View>
             ))}
@@ -903,28 +951,52 @@ export function Night(props: GameProps) {
                   justifyContent: "space-between",
                 }}
               >
-                <View style={{ width: 44 }} />
+                <View style={{ width: 48 }} />
                 {text(dead ? "GAME OVER" : r === "암실" ? "" : r, 16)}
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="☰"
+                  accessibilityLabel="게임 메뉴"
                   accessibilityHint="설정과 저장 메뉴 열기"
                   onPress={menu}
-                  style={{ padding: 11 }}
+                  style={{ padding: 13 }}
                 >
                   <Ionicons name="settings-outline" size={22} color="#eeeeec" />
                 </Pressable>
               </View>
               {!dead && !done && r !== "암실" && (
-                <View style={{ height: 4, backgroundColor: "#344040" }}>
-                  <View
-                    style={{
-                      width: (Math.max(0, Math.min(1, danger)) * 100 +
-                        "%") as any,
-                      height: 4,
-                      backgroundColor: "#d86f62",
-                    }}
-                  />
+                <View
+                  accessible
+                  accessibilityRole="progressbar"
+                  accessibilityLabel={f.chase ? "추격 위험도" : "위험도"}
+                  accessibilityValue={{
+                    min: 0,
+                    max: 100,
+                    now: Math.min(100, Math.max(0, Math.round(danger * 100))),
+                  }}
+                >
+                  {(f.chase || danger >= 0.6) && (
+                    <Text
+                      style={{
+                        color: "#ffcdc1",
+                        fontWeight: "600",
+                        fontSize: 14,
+                        textAlign: "center",
+                        paddingBottom: 4,
+                      }}
+                    >
+                      {f.chase ? "!  추격 중" : "!  위험도 높음"}
+                    </Text>
+                  )}
+                  <View style={{ height: 4, backgroundColor: "#344040" }}>
+                    <View
+                      style={{
+                        width: (Math.max(0, Math.min(1, danger)) * 100 +
+                          "%") as any,
+                        height: 4,
+                        backgroundColor: "#ff9d8f",
+                      }}
+                    />
+                  </View>
                 </View>
               )}
             </View>
@@ -963,9 +1035,9 @@ export function Night(props: GameProps) {
                     position: "absolute",
                     left: (x + "%") as any,
                     top: (y + "%") as any,
-                    margin: -23,
-                    width: 46,
-                    height: 46,
+                    margin: -24,
+                    width: 48,
+                    height: 48,
                     alignItems: "center",
                     justifyContent: "center",
                   }}
@@ -977,7 +1049,7 @@ export function Night(props: GameProps) {
                       borderRadius: 12,
                       borderColor: "#fff",
                       borderWidth: 1,
-                      backgroundColor: "#0006",
+                      backgroundColor: "#000b",
                       justifyContent: "center",
                       alignItems: "center",
                     }}
@@ -995,8 +1067,8 @@ export function Night(props: GameProps) {
               ))}
             </View>
             <LinearGradient
-              colors={["#03050800", "#030508eb", "#030508"]}
-              locations={[0, 0.28, 1]}
+              colors={["#03050818", "#030508ee", "#030508"]}
+              locations={[0, 0.17, 1]}
               style={{ maxHeight: "42%", paddingTop: 32 }}
             >
               <ScrollView contentContainerStyle={{ padding: 18, gap: 10 }}>
@@ -1011,6 +1083,7 @@ export function Night(props: GameProps) {
                   <View
                     style={{
                       flexDirection: "row",
+                      flexWrap: "wrap",
                       alignItems: "center",
                       justifyContent: "space-between",
                     }}

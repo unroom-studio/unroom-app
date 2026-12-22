@@ -59,9 +59,9 @@ export function Prologue({
       <StatusBar style="light" />
       <LinearGradient
         colors={[
-          s.shade + "60",
-          s.shade + "00",
-          s.shade + "25",
+          s.shade + "cf",
+          s.shade + "18",
+          s.shade + "42",
           s.shade + "dd",
           s.shade,
         ]}
@@ -71,7 +71,7 @@ export function Prologue({
         <SafeAreaView style={{ flex: 1 }}>
           <View
             style={{
-              height: 54,
+              minHeight: 54,
               flexDirection: "row",
               paddingHorizontal: 8,
               alignItems: "center",
@@ -82,14 +82,15 @@ export function Prologue({
               accessibilityRole="button"
               accessibilityLabel="나가기"
               onPress={leave}
-              style={{ padding: 12 }}
+              style={{ padding: 13 }}
             >
               <Ionicons name="close" size={24} color="white" />
             </Pressable>
             <Text
               style={{
                 color: "#fff",
-                fontSize: 12,
+                fontSize: 13,
+                flexShrink: 1,
                 fontWeight: "600",
                 letterSpacing: 5,
               }}
@@ -100,7 +101,7 @@ export function Prologue({
               accessibilityRole="button"
               accessibilityLabel="설정"
               onPress={settings}
-              style={{ padding: 12 }}
+              style={{ padding: 13 }}
             >
               <Ionicons name="settings-outline" size={22} color="white" />
             </Pressable>
