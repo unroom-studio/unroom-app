@@ -1,8 +1,10 @@
+import { Night } from "./Night";
 import { Sugar } from "./Sugar";
 import type { Theme } from "./GameTypes";
 export const catalog: Theme[] = [
   {
     id: "night",
+    game: Night,
     name: "소등",
     genre: "공포",
     minutes: 40,
