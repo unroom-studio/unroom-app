@@ -664,9 +664,60 @@ export function Night(props: GameProps) {
           text("진료실 열쇠 인계 번호 06")
         ) : (
           <>
-            {[308, 309, 311].map((x) =>
-              btn(x + "호", () => patch({ target: x }), f.target === x),
-            )}
+            <ImageBackground
+              source={require("./station.jpg")}
+              resizeMode="stretch"
+              style={{
+                paddingTop: 72,
+                paddingHorizontal: 26,
+                paddingBottom: 32,
+                gap: 6,
+              }}
+            >
+              {[308, 309, 311].map((x, i) => {
+                const cleared = [309, 311, 308]
+                  .slice(0, f.calls || 0)
+                  .includes(x);
+                return (
+                  <Pressable
+                    key={x}
+                    accessibilityRole="button"
+                    accessibilityLabel={x + "호"}
+                    accessibilityState={{
+                      selected: f.target === x,
+                      disabled: cleared,
+                    }}
+                    disabled={cleared}
+                    onPress={() => patch({ target: x })}
+                    style={{
+                      padding: 14,
+                      opacity: cleared ? 0.45 : 1,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      backgroundColor: f.target === x ? "#37494a" : "#111a1c",
+                      borderWidth: 1,
+                      borderColor: f.target === x ? "#bee3df" : "#384244",
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 9,
+                        height: 9,
+                        borderRadius: 5,
+                        backgroundColor: cleared ? "#384743" : "#ff7867",
+                      }}
+                    />
+                    {text(x + "호")}
+                    {text(
+                      cleared ? "처리됨" : ["01:36", "01:09", "01:22"][i],
+                      15,
+                      "#bad1c9",
+                    )}
+                  </Pressable>
+                );
+              })}
+            </ImageBackground>
             {["확인", "차단"].map((s, i) =>
               btn(s, () => {
                 const n = f.calls || 0;
@@ -829,6 +880,26 @@ export function Night(props: GameProps) {
               )}
             </View>
             <View style={{ flex: 1 }}>
+              {r === "암실" && (
+                <View
+                  style={{
+                    flex: 1,
+                    justifyContent: "center",
+                    paddingHorizontal: 32,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 17,
+                      lineHeight: 32,
+                      textAlign: "center",
+                      color: "#d2d6db",
+                    }}
+                  >
+                    {line.replace(". ", ".\n\n")}
+                  </Text>
+                </View>
+              )}
               {points.map(([x, y, s, fn]) => (
                 <Pressable
                   key={s}
@@ -875,11 +946,12 @@ export function Night(props: GameProps) {
             </View>
             <View style={{ maxHeight: "39%", backgroundColor: "#06090bf0" }}>
               <ScrollView contentContainerStyle={{ padding: 18, gap: 10 }}>
-                {text(
-                  dead || done ? line : msg || line,
-                  16,
-                  f.chase ? "#ffafa0" : "#ebefef",
-                )}
+                {r !== "암실" &&
+                  text(
+                    dead || done ? line : msg || line,
+                    16,
+                    f.chase ? "#ffafa0" : "#ebefef",
+                  )}
                 {actions}
                 {!f.chase && !f.hide && !done && !dead && r !== "암실" && (
                   <View
