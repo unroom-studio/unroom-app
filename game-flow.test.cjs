@@ -356,6 +356,12 @@ for (const platform of ["ios", "android"])
     platform + " · 소등 새 게임과 이어하기에서 입장 전 안내 확인",
     async (t) => {
       const db = new Map();
+      let confirmRestart;
+      native["react-native"].Alert = {
+        alert: (_title, _message, choices) => {
+          confirmRestart = choices.find((item) => item.text === "계속").onPress;
+        },
+      };
       native["./Account"] = {
         client: null,
         watchAccount: (fn) => {
@@ -401,6 +407,20 @@ for (const platform of ["ios", "android"])
             tree.root.findAllByType("Text").map((t) => t.props.children),
         );
         await act(async () => b.props.onPress());
+        if (["플레이 시작", "이어서 플레이"].includes(s)) {
+          const texts = tree.root
+            .findAllByType("Text")
+            .map((t) => t.props.children);
+          assert.ok(texts.includes("공포 연출 주의"));
+          assert.ok(
+            texts.includes("확인하고 입장") && texts.includes("돌아가기"),
+          );
+          assert.ok(!texts.includes("주울까?") && !texts.includes("눈을 뜬다"));
+          assert.ok(texts.some((t) => String(t).includes("볼륨을 낮추고")));
+          assert.equal(tree.root.findAllByType(Night).length, 0);
+        }
+        if (s === "돌아가기")
+          assert.equal(tree.root.findAllByType("Switch").length, 0);
       };
       for (const key of [
         "게스트로 둘러보기",
@@ -422,13 +442,28 @@ for (const platform of ["ios", "android"])
         tree.root
           .findAllByType("Switch")
           .map((s) => s.props.accessibilityLabel),
-        ["효과음", "화면 흔들림"],
+        ["배경 음악", "효과음", "진동", "화면 흔들림"],
       );
       assert.equal(
         JSON.parse(db.get("player-v1:guest")).saves.night.room,
         "307호 입원 병실",
       );
+      await hit("돌아가기");
+      await hit("처음부터");
+      await act(async () => confirmRestart());
+      assert.ok(
+        tree.root
+          .findAllByType("Text")
+          .some((n) => n.props.children === "공포 연출 주의"),
+      );
+      await hit("돌아가기");
+      await hit("이어서 플레이");
+      for (const sw of tree.root.findAllByType("Switch"))
+        await act(async () => sw.props.onValueChange(false));
       await hit("확인하고 입장");
+      const options = tree.root.findByType(Night).props;
+      for (const k of ["music", "sound", "motion", "vibration"])
+        assert.equal(options[k], false);
       assert.ok(
         tree.root
           .findAllByType("Text")
@@ -491,12 +526,19 @@ test("플레이 시간은 메뉴와 백그라운드를 제외하고 이어하기
   h.selectionAsync = async () => effects.push("haptic");
   const audio = native["expo-audio"];
   const old = audio.useAudioPlayer;
+  let defer = false,
+    release;
   audio.useAudioPlayer = (src) => ({
     play() {
       effects.push(src.split("/").pop());
     },
     pause() {},
-    seekTo: async () => {},
+    seekTo: () =>
+      defer
+        ? new Promise((r) => {
+            release = r;
+          })
+        : Promise.resolve(),
   });
   t.after(() => {
     native["react-native"].AppState = previous;
@@ -538,7 +580,13 @@ test("플레이 시간은 메뉴와 백그라운드를 제외하고 이어하기
   t.mock.timers.tick(2400);
   act(() => root.update(React.createElement(Run, { paused: true })));
   t.mock.timers.tick(40000);
+  defer = true;
+  state.cue("tap");
   act(() => root.update(React.createElement(Run, { enabled: false })));
+  effects = [];
+  await act(async () => release());
+  assert.deepEqual(effects, []);
+  defer = false;
   appState("background");
   assert.equal(saved.elapsed, 14.4);
   t.mock.timers.tick(90000);
@@ -554,3 +602,71 @@ test("플레이 시간은 메뉴와 백그라운드를 제외하고 이어하기
   assert.equal(duration(3602), "01:00:02");
   act(() => root.unmount());
 });
+
+for (const theme of ["night", "summer", "sugar"]) {
+  test(theme + " · 테마 음악, 효과음, 음소거, 메뉴 일시정지", async (t) => {
+    const { useSession } = require("./Session.ts"),
+      adapter = native["expo-audio"],
+      old = adapter.useAudioPlayer;
+    const players = new Map(),
+      events = [];
+    adapter.useAudioPlayer = (src) => {
+      const key = src.split("/").pop();
+      if (!players.has(key))
+        players.set(key, {
+          play() {
+            events.push(key);
+          },
+          pause() {
+            events.push("pause " + key);
+          },
+          seekTo: async () => {},
+        });
+      return players.get(key);
+    };
+    let session, root;
+    t.after(() => {
+      if (root) act(() => root.unmount());
+      adapter.useAudioPlayer = old;
+    });
+    function Scene({ paused = false, music = true, sound = true }) {
+      session = useSession(
+        { music, sound, save() {} },
+        { elapsed: 0 },
+        theme,
+        paused,
+      );
+      return null;
+    }
+    const render = async (props) =>
+      act(async () => {
+        const el = React.createElement(Scene, props);
+        if (root) root.update(el);
+        else root = create(el);
+      });
+    await render({});
+    const track = theme + "Loop.wav";
+    assert.deepEqual(events, [track]);
+    assert.ok(players.get(track).loop);
+    for (const [cue, file] of Object.entries({
+      tap: "switch",
+      find: "collect",
+      miss: "miss",
+      knock: "knock",
+      step: "foot",
+      call: "call",
+    })) {
+      await act(async () => session.cue(cue));
+      assert.equal(events.at(-1), file + ".wav");
+    }
+    await render({ paused: true });
+    assert.equal(events.at(-1), "pause " + track);
+    await render({});
+    assert.equal(events.at(-1), track);
+    await render({ music: false, sound: false });
+    assert.ok(events.includes("pause call.wav"));
+    events.length = 0;
+    await act(async () => session.cue("knock"));
+    assert.deepEqual(events, []);
+  });
+}
