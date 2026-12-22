@@ -39,7 +39,15 @@ export function Player({
     });
     return () => b.remove();
   }, [panel, lock]);
+  const failures = useRef(0);
+  const [cooldown, setCooldown] = useState(0);
+  useEffect(() => {
+    if (!cooldown) return;
+    const timer = setTimeout(() => setCooldown((t) => t - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
   function act(a: Action) {
+    if (a.digits && lock && cooldown) return;
     if (a.finish) {
       props.finish(a.finish);
       return;
@@ -52,7 +60,14 @@ export function Player({
     const result = step(p, a, digits);
     if (result.p === p) {
       say(result.note);
-      if (a.digits) dial("");
+      if (a.digits) {
+        dial("");
+        say("비밀번호가 맞지 않는다.");
+        if (++failures.current === 5) {
+          setCooldown(3);
+          failures.current = 0;
+        }
+      }
       return;
     }
     const now = Date.now();
@@ -211,7 +226,11 @@ export function Player({
                 {text(lock?.label || panel, 21, true)}
                 {lock ? (
                   <>
-                    {note ? text(note) : null}
+                    {cooldown && lock.digits
+                      ? text(cooldown + "초 뒤에 다시 시도해 주세요.")
+                      : note
+                        ? text(note)
+                        : null}
                     {lock.digits ? (
                       <>
                         <Text
@@ -273,7 +292,8 @@ export function Player({
                 ) : panel === "메뉴" ? (
                   <>
                     {btn("힌트", () => open("힌트"))}
-                    {btn("조사할 곳", () => open("조사"))}
+                    {sc.actions.some((a) => a.spot) &&
+                      btn("조사할 곳", () => open("조사"))}
                     {btn("저장하고 나가기", () => {
                       props.save(p);
                       props.leave();
