@@ -30,7 +30,9 @@
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit",
     "check": "npm test && npm run typecheck && expo export --platform android --platform ios",
-    "test": "node --test *.test.cjs"
+    "test": "node --test *.test.cjs",
+    "release-check": "node release.cjs --strict",
+    "eas-build-post-install": "node release.cjs"
   },
   "private": true
 }
