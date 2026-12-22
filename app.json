@@ -7,6 +7,19 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false
-    }
+    },
+    "scheme": "unroom",
+    "plugins": [
+      "expo-secure-store",
+      "expo-web-browser",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
+    ]
   }
 }
