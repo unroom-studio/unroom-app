@@ -115,7 +115,11 @@ export function Player({
   const shade = sc.tone ? "#0b211e" : "#32141b";
   const menu = () => open("메뉴");
   return (
-    <ImageBackground source={sc.art} style={{ flex: 1 }} resizeMode="cover">
+    <ImageBackground
+      source={p.room === "작은 방" ? undefined : sc.art}
+      style={{ flex: 1, backgroundColor: shade }}
+      resizeMode="cover"
+    >
       <StatusBar style="light" />
       <LinearGradient
         style={{ flex: 1 }}
@@ -159,6 +163,25 @@ export function Player({
             </Pressable>
           </View>
           <View style={{ flex: 1 }}>
+            {p.room === "작은 방" && (
+              <ImageBackground
+                source={sc.art}
+                resizeMode="stretch"
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                }}
+              >
+                <LinearGradient
+                  colors={[shade, shade + "00", shade + "00", shade]}
+                  locations={[0, 0.09, 0.9, 1]}
+                  style={{ flex: 1 }}
+                />
+              </ImageBackground>
+            )}
             {sc.actions.map(
               (a) =>
                 a.spot && (
@@ -297,6 +320,8 @@ export function Player({
                         alignSelf: "center",
                         height: "96%",
                         maxHeight: 660,
+                        overflow: "hidden",
+                        borderRadius: 35,
                         paddingVertical: 66,
                         paddingHorizontal: 18,
                       }

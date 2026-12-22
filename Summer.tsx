@@ -70,16 +70,16 @@ export const summerStory: Story = (p) => {
         [
           pt(
             "휴대폰",
-            32,
-            70,
+            66,
+            86,
             f.read
               ? { next: "문자함" }
               : { code: "0721", digits: true, next: "문자함" },
           ),
           pt(
             "일기장",
-            76,
-            47,
+            83,
+            39,
             f.read
               ? { next: "방학 일기" }
               : { note: "엄마의 메시지부터 확인하자." },
