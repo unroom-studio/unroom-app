@@ -326,7 +326,7 @@ function Shell() {
       placeholderTextColor={sub}
       onChangeText={onChangeText}
       multiline={multi}
-      maxLength={multi ? 500 : 60}
+      maxLength={multi ? 500 : 18}
       style={{
         backgroundColor: card,
         color: fg,
@@ -372,13 +372,13 @@ function Shell() {
       accessibilityLabel={t.name}
       onPress={() => show(t)}
       key={t.id}
-      style={{ width: wide ? "100%" : "48%", marginBottom: wide ? 0 : 18 }}
+      style={{ width: wide ? "100%" : "48%" }}
     >
       <Image
         source={t.image}
         style={{
           width: "100%",
-          aspectRatio: wide ? 1.45 : page === "홈" ? 1.23 : 1,
+          aspectRatio: wide ? 1.56 : page === "홈" ? 1.32 : 1.12,
           borderRadius: wide ? 16 : 12,
           marginBottom: wide ? 12 : 8,
         }}
@@ -407,6 +407,7 @@ function Shell() {
       style={{
         flexDirection: "row",
         flexWrap: "wrap",
+        rowGap: 18,
         justifyContent: "space-between",
       }}
     >
@@ -476,7 +477,7 @@ function Shell() {
         return deviceTest ? <DeviceCheck dark={dark} /> : null;
       case "시작":
         return (
-          <View style={{ flexGrow: 1 }}>
+          <View style={{ flexGrow: 1, gap: 12 }}>
             <View
               style={{
                 flex: 1,
@@ -551,6 +552,7 @@ function Shell() {
                   sub,
                 )}
               </View>
+              <View style={{ flexGrow: 1 }} />
               {button("플레이 기록", () => go("플레이 기록"))}
               {button("홈으로", home, false)}
             </>
@@ -749,7 +751,15 @@ function Shell() {
             {savedList.length ? (
               grid(savedList, "")
             ) : (
-              <View style={{ alignItems: "center", gap: 16, paddingTop: 90 }}>
+              <View
+                style={{
+                  alignItems: "center",
+                  gap: 16,
+                  flexGrow: 1,
+                  justifyContent: "center",
+                  paddingVertical: 28,
+                }}
+              >
                 <View
                   style={{
                     backgroundColor: dark ? card : "#efeeeb",
@@ -781,7 +791,7 @@ function Shell() {
                     ? "마음에 드는 테마를 저장하고\n나중에 플레이해 보세요."
                     : "테마를 시작하면 여기서 이어갈 수 있어요."}
                 </Text>
-                <View style={{ marginTop: 46, width: "74%" }}>
+                <View style={{ marginTop: 14, width: "74%" }}>
                   {button("테마 둘러보기", () => route(["탐색"]), false)}
                 </View>
               </View>
@@ -1138,7 +1148,17 @@ function Shell() {
           <>
             {!data.history.length && txt("아직 완료한 테마가 없어요.")}
             {data.history.map((h, i) => (
-              <View key={i}>
+              <View
+                key={i}
+                style={{
+                  backgroundColor: card,
+                  borderColor: line,
+                  borderWidth: 1,
+                  borderRadius: 14,
+                  padding: 17,
+                  gap: 8,
+                }}
+              >
                 {txt(
                   (catalog.find((t) => t.id === h.id)?.name || h.id) +
                     " · " +
@@ -1148,7 +1168,7 @@ function Shell() {
                 )}
                 {h.elapsed !== undefined &&
                   txt("플레이 시간  " + formatElapsed(h.elapsed), 16, true)}
-                {txt(new Date(h.date).toLocaleString(), 14, false, sub)}
+                {txt(new Date(h.date).toLocaleString("ko-KR"), 14, false, sub)}
               </View>
             ))}
           </>
@@ -1287,10 +1307,10 @@ function Shell() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             flexGrow: 1,
-            gap: page === "입장 전 안내" ? 10 : page === "홈" ? 12 : 16,
+            gap: page === "입장 전 안내" ? 10 : page === "홈" ? 10 : 16,
             paddingHorizontal: 24,
             paddingTop: stack.length > 1 ? 6 : 18,
-            paddingBottom: tabs.includes(page) ? 0 : 22,
+            paddingBottom: tabs.includes(page) ? 18 : 22,
           }}
         >
           {tabs.includes(page) && page !== "홈" && txt(page, 27, true)}
