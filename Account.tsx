@@ -273,6 +273,7 @@ export function Login({
   const caption = (s: string, size = 14, bold = false) => (
     <Text
       style={{
+        flexShrink: 1,
         fontSize: size,
         lineHeight: size * 1.35,
         fontWeight: bold ? "700" : "400",
@@ -290,7 +291,7 @@ export function Login({
       style={{
         alignItems: "center",
         justifyContent: "center",
-        minHeight: 44,
+        minHeight: 48,
         paddingHorizontal: 8,
       }}
     >
@@ -320,7 +321,7 @@ export function Login({
             onChangeText={update}
             accessibilityLabel={label}
             placeholder={placeholder}
-            placeholderTextColor={dark ? "#a7aaa8" : "#757875"}
+            placeholderTextColor={dark ? "#a7aaa8" : "#565c58"}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType={
@@ -354,6 +355,7 @@ export function Login({
           />
           {secret && (
             <Pressable
+              accessibilityRole="button"
               accessibilityLabel={visible ? "비밀번호 숨기기" : "비밀번호 표시"}
               hitSlop={8}
               style={{ padding: 13 }}
@@ -431,7 +433,7 @@ export function Login({
           style={{
             flexDirection: "row",
             gap: 8,
-            minHeight: 44,
+            minHeight: 48,
             alignItems: "center",
           }}
         >
@@ -441,7 +443,7 @@ export function Login({
             color={fg}
           />
           <View style={{ flex: 1 }}>
-            {caption("서비스 이용약관 및 개인정보 처리방침 동의", 13)}
+            {caption("서비스 이용약관 및 개인정보 처리방침 동의", 14)}
           </View>
         </Pressable>
       )}
@@ -465,7 +467,13 @@ export function Login({
         true,
       )}
       {login ? (
-        <View style={{ flexDirection: "row", justifyContent: "space-around" }}>
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            justifyContent: "space-around",
+          }}
+        >
           {link("비밀번호 재설정", () => switchMode("비밀번호 재설정"))}
           {link("회원가입", () => switchMode("회원가입"))}
         </View>

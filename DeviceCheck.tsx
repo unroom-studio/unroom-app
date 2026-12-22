@@ -72,6 +72,8 @@ export function DeviceCheck({ dark }: { dark: boolean }) {
       accessibilityRole="button"
       onPress={fn}
       style={({ pressed }) => ({
+        minWidth: 48,
+        minHeight: 48,
         padding: 14,
         borderRadius: 12,
         backgroundColor: bg,

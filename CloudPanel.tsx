@@ -91,7 +91,7 @@ export function CloudPanel({
       disabled={busy}
       onPress={fn}
       style={{
-        minHeight: 46,
+        minHeight: 48,
         justifyContent: "center",
         borderTopWidth: 1,
         borderColor: ink + "33",

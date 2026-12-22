@@ -22,7 +22,7 @@ export function PolicyLinks({
           <Pressable
             accessibilityRole="link"
             key={label}
-            style={{ minHeight: 46, justifyContent: "center" }}
+            style={{ minHeight: 48, justifyContent: "center" }}
             onPress={() =>
               void Linking.openURL(url).catch(() =>
                 Alert.alert("페이지를 열지 못했어요. 연결을 확인해 주세요."),
