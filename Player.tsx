@@ -1,0 +1,308 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  BackHandler,
+  ImageBackground,
+  Modal,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
+import { GameProps, fresh } from "./GameTypes";
+import { Action, Story, step } from "./Story";
+export function Player({
+  story,
+  first,
+  ...props
+}: GameProps & { story: Story; first: string }) {
+  const [p, update] = useState(() => props.initial || fresh(first)),
+    [note, say] = useState(""),
+    [panel, open] = useState(""),
+    [lock, inspect] = useState<Action>(),
+    [digits, dial] = useState("0000");
+  const sc = story(p),
+    ink = sc.tone || "#49271f",
+    cream = sc.tone ? "#fffaee" : "#fff4e7";
+  const started = useRef(Date.now()),
+    sheet = useRef<React.ElementRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    props.save(p);
+    sheet.current?.scrollTo({ y: 0, animated: false });
+  }, [p]);
+  useEffect(() => {
+    let b = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (lock) inspect(undefined);
+      else open(panel ? "" : "메뉴");
+      return true;
+    });
+    return () => b.remove();
+  }, [panel, lock]);
+  function act(a: Action) {
+    if (a.finish) {
+      props.finish(a.finish);
+      return;
+    }
+    if (a.code && !lock) {
+      inspect(a);
+      dial(a.digits ? "" : "0000");
+      return;
+    }
+    const result = step(p, a, digits);
+    if (result.p === p) {
+      say(result.note);
+      if (a.digits) dial("");
+      return;
+    }
+    const now = Date.now();
+    update({
+      ...result.p,
+      elapsed: p.elapsed + Math.round((now - started.current) / 1000),
+    });
+    started.current = now;
+    say(result.note);
+    inspect(undefined);
+    open("");
+  }
+  const text = (s: string, size = 16, bold = false) => (
+    <Text
+      style={{
+        fontSize: size,
+        fontWeight: bold ? "700" : "400",
+        color: ink,
+        lineHeight: size * 1.5,
+      }}
+    >
+      {s}
+    </Text>
+  );
+  const btn = (s: string, fn: () => void) => (
+    <Pressable
+      accessibilityRole="button"
+      key={s}
+      onPress={fn}
+      style={({ pressed }) => ({
+        backgroundColor: pressed ? "#dfbf99" : "#ffffffaa",
+        borderRadius: 13,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        minHeight: 46,
+        alignItems: "center",
+        justifyContent: "center",
+      })}
+    >
+      {text(s, 15, true)}
+    </Pressable>
+  );
+  const menu = () => open("메뉴");
+  return (
+    <ImageBackground source={sc.art} style={{ flex: 1 }} resizeMode="cover">
+      <StatusBar style="light" />
+      <SafeAreaView style={{ flex: 1, justifyContent: "space-between" }}>
+        <View
+          style={{
+            flexDirection: "row",
+            margin: 14,
+            backgroundColor: cream,
+            borderRadius: 18,
+            alignItems: "center",
+            padding: 5,
+          }}
+        >
+          {btn("☰", menu)}
+          <View style={{ flex: 1, alignItems: "center" }}>
+            {text(sc.title, 17, true)}
+          </View>
+          {btn("소지품", () => open("소지품"))}
+        </View>
+        <View style={{ flex: 1 }}>
+          {sc.actions.map(
+            (a) =>
+              a.spot && (
+                <Pressable
+                  key={a.label}
+                  accessibilityRole="button"
+                  accessibilityLabel={a.label}
+                  onPress={() => act(a)}
+                  style={{
+                    position: "absolute",
+                    top: (a.spot[1] + "%") as any,
+                    left: (a.spot[0] + "%") as any,
+                    margin: -24,
+                    width: 48,
+                    height: 48,
+                    justifyContent: "center",
+                    alignItems: "center",
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 25,
+                      height: 25,
+                      borderWidth: 1.5,
+                      borderColor: "white",
+                      borderRadius: 20,
+                      backgroundColor: "#23160a66",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 7,
+                        height: 7,
+                        borderRadius: 5,
+                        backgroundColor: "white",
+                      }}
+                    />
+                  </View>
+                </Pressable>
+              ),
+          )}
+        </View>
+        <View
+          style={{
+            backgroundColor: cream,
+            margin: 12,
+            padding: 17,
+            borderRadius: 20,
+            maxHeight: "42%",
+          }}
+        >
+          <ScrollView ref={sheet} contentContainerStyle={{ gap: 12 }}>
+            {text(note || sc.text, 17)}
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+              {note
+                ? btn("확인", () => say(""))
+                : sc.actions
+                    .filter((a) => !a.spot)
+                    .map((a) => btn(a.label, () => act(a)))}
+            </View>
+          </ScrollView>
+        </View>
+        <Modal
+          transparent
+          animationType="fade"
+          visible={!!panel || !!lock}
+          onRequestClose={() => {
+            inspect(undefined);
+            open("");
+            say("");
+          }}
+        >
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: "#16100fc0",
+              justifyContent: "center",
+              padding: 20,
+            }}
+          >
+            <View
+              style={{
+                backgroundColor: cream,
+                maxHeight: "88%",
+                padding: 20,
+                borderRadius: 22,
+              }}
+            >
+              <ScrollView contentContainerStyle={{ gap: 14 }}>
+                {text(lock?.label || panel, 21, true)}
+                {lock ? (
+                  <>
+                    {note ? text(note) : null}
+                    {lock.digits ? (
+                      <>
+                        <Text
+                          style={{
+                            textAlign: "center",
+                            letterSpacing: 8,
+                            fontSize: 25,
+                            color: ink,
+                          }}
+                        >
+                          {"●".repeat(digits.length) +
+                            "○".repeat(4 - digits.length)}
+                        </Text>
+                        <View
+                          style={{ flexDirection: "row", flexWrap: "wrap" }}
+                        >
+                          {"123456789⌫0".split("").map((d) => (
+                            <View key={d} style={{ width: "33%", padding: 4 }}>
+                              {btn(d, () => {
+                                say("");
+                                dial(
+                                  d === "⌫"
+                                    ? digits.slice(0, -1)
+                                    : (digits + d).slice(0, 4),
+                                );
+                              })}
+                            </View>
+                          ))}
+                        </View>
+                      </>
+                    ) : (
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          justifyContent: "space-evenly",
+                        }}
+                      >
+                        {digits.split("").map((d, i) => {
+                          const turn = (n: number) =>
+                            dial(
+                              digits.slice(0, i) +
+                                ((Number(d) + n + 10) % 10) +
+                                digits.slice(i + 1),
+                            );
+                          return (
+                            <View key={i} style={{ alignItems: "center" }}>
+                              {btn("▲", () => turn(1))}
+                              {text(d, 28, true)}
+                              {btn("▼", () => turn(-1))}
+                            </View>
+                          );
+                        })}
+                      </View>
+                    )}
+                    {btn(lock.digits ? "잠금 해제" : "걸쇠 당기기", () =>
+                      act(lock),
+                    )}
+                  </>
+                ) : panel === "메뉴" ? (
+                  <>
+                    {btn("힌트", () => open("힌트"))}
+                    {btn("조사할 곳", () => open("조사"))}
+                    {btn("저장하고 나가기", () => {
+                      props.save(p);
+                      props.leave();
+                    })}
+                  </>
+                ) : panel === "조사" ? (
+                  sc.actions
+                    .filter((a) => a.spot)
+                    .map((a) =>
+                      btn(a.label, () => {
+                        open("");
+                        act(a);
+                      }),
+                    )
+                ) : panel === "소지품" ? (
+                  text(p.items.join("  ·  ") || "아직 챙긴 물건이 없어요.")
+                ) : (
+                  text(sc.hint)
+                )}
+                {btn("닫기", () => {
+                  open("");
+                  inspect(undefined);
+                  say("");
+                })}
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
+      </SafeAreaView>
+    </ImageBackground>
+  );
+}

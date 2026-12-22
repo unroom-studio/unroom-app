@@ -1,3 +1,4 @@
+import { Sugar } from "./Sugar";
 import type { Theme } from "./GameTypes";
 export const catalog: Theme[] = [
   {
@@ -11,6 +12,7 @@ export const catalog: Theme[] = [
   },
   {
     id: "sugar",
+    game: Sugar,
     name: "설탕으로 만든 집",
     genre: "판타지",
     minutes: 35,
