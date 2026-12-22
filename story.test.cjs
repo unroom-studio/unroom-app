@@ -208,3 +208,32 @@ for (const [i, order] of ["012", "021", "102", "120", "201", "210"].entries()) {
     assert.equal(x.scene().actions[0].finish, "다음 여름에");
   });
 }
+
+test("native layouts never render bare strings outside Text", () => {
+  for (const file of fs.readdirSync(".").filter((x) => x.endsWith(".tsx"))) {
+    const source = ts.createSourceFile(
+      file,
+      fs.readFileSync(file, "utf8"),
+      ts.ScriptTarget.Latest,
+      true,
+    );
+    function visit(node) {
+      if (
+        ts.isJsxElement(node) &&
+        node.openingElement.tagName.getText(source) === "Text"
+      )
+        return;
+      if (
+        (ts.isJsxText(node) && node.text.trim()) ||
+        (ts.isJsxExpression(node) &&
+          node.expression &&
+          ts.isStringLiteral(node.expression) &&
+          node.parent.children?.includes(node))
+      ) {
+        assert.fail(file + " / " + node.getText(source));
+      }
+      ts.forEachChild(node, visit);
+    }
+    visit(source);
+  }
+});
