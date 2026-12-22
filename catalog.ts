@@ -1,3 +1,4 @@
+import { Summer } from "./Summer";
 import { Night } from "./Night";
 import { Sugar } from "./Sugar";
 import type { Theme } from "./GameTypes";
@@ -25,6 +26,7 @@ export const catalog: Theme[] = [
   },
   {
     id: "summer",
+    game: Summer,
     name: "8월 31일",
     genre: "드라마",
     minutes: 30,
