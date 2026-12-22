@@ -8,6 +8,9 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
 // Render real game components and handlers. Stub only native host views, audio and OS events.
 const events = { addEventListener: () => ({ remove() {} }) };
 const native = {
+  "expo-linear-gradient": { LinearGradient: "LinearGradient" },
+  "@expo/vector-icons": { Ionicons: "Icon" },
+
   "expo-status-bar": { StatusBar: "StatusBar" },
   "react-native-safe-area-context": { SafeAreaView: "SafeAreaView" },
   "expo-audio": { useAudioPlayer: () => ({}) },
@@ -402,6 +405,7 @@ for (const platform of ["ios", "android"])
         "돌아가기",
         "플레이 시작",
         "확인하고 입장",
+        "눈을 뜬다",
         "주울까?",
         "☰",
         "저장하고 나가기",

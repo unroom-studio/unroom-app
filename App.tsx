@@ -1,3 +1,4 @@
+import { Prologue } from "./Prologue";
 import { PolicyLinks } from "./PolicyLinks";
 import { CloudPanel, cloudReady } from "./CloudPanel";
 import { client, Login, watchAccount, signOut } from "./Account";
@@ -747,7 +748,7 @@ function Shell() {
             )}
             <View style={{ flex: 1 }} />
             {button(id === "night" ? "확인하고 입장" : "시작하기", () =>
-              go("게임"),
+              go(resume ? "게임" : "프롤로그"),
             )}
             {button("돌아가기", back, false)}
           </>
@@ -983,6 +984,15 @@ function Shell() {
         {txt(error ? "저장 정보를 읽을 수 없습니다." : "UNROOM", 22, true)}
         {error && button("다시 읽기", () => void load(uid))}
       </SafeAreaView>
+    );
+  if (page === "프롤로그")
+    return (
+      <Prologue
+        id={id}
+        leave={exit}
+        settings={() => go("설정")}
+        start={() => route((s) => [...s.slice(0, -1), "게임"])}
+      />
     );
   if (page === "게임" && Game)
     return (
