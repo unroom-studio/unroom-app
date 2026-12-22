@@ -30,7 +30,7 @@ export function validProfile(p: unknown): p is Profile {
         isMap(h) &&
         game(h.id) &&
         text(h.ending, 120) &&
-        Number.isSafeInteger(h.date) &&
+        inRange(h.date, 999999999999999) &&
         (h.elapsed === undefined ||
           (Number.isSafeInteger(h.elapsed) &&
             typeof h.elapsed === "number" &&
@@ -44,8 +44,12 @@ export function validProfile(p: unknown): p is Profile {
       !game(k) ||
       !isMap(v) ||
       !text(v.room, 100) ||
-      !Number.isSafeInteger(v.updated) ||
+      !inRange(v.updated, 999999999999999) ||
+      !v.room ||
+      typeof v.elapsed !== "number" ||
       !Number.isFinite(v.elapsed) ||
+      v.elapsed < 0 ||
+      v.elapsed >= 1e12 ||
       !Array.isArray(v.items) ||
       !v.items.every((i) => text(i, 100)) ||
       !isMap(v.flags) ||
@@ -60,7 +64,13 @@ export function validProfile(p: unknown): p is Profile {
         typeof f.noise === "number" &&
         inRange(f.chase ?? 0, 6) &&
         inRange(f.hide ?? 0, 5) &&
-        inRange(f.ghost ?? 0, 6)
+        inRange(f.ghost ?? 0, 6) &&
+        f.charge >= 0 &&
+        f.charge <= 100 &&
+        f.noise >= 0 &&
+        !(f.chase && f.hide) &&
+        (!f.chase || (typeof f.left === "number" && f.left >= 0)) &&
+        (!f.hide || (typeof f.quiet === "number" && f.quiet >= 0))
       );
     if (k === "summer")
       return (

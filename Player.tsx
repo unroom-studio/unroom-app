@@ -101,7 +101,12 @@ export function Player({
       {s}
     </Text>
   );
-  const btn = (s: string, fn: () => void, description?: string) => (
+  const btn = (
+    s: string,
+    fn: () => void,
+    description?: string,
+    scene = false,
+  ) => (
     <Pressable
       accessibilityRole="button"
       key={s}
@@ -111,7 +116,23 @@ export function Player({
         fn();
       }}
       style={({ pressed }) => ({
-        backgroundColor: pressed ? "#dfbf99" : "#fffffff2",
+        backgroundColor: scene
+          ? pressed
+            ? "#252021"
+            : sc.tone
+              ? "#143832ed"
+              : "#49252ced"
+          : pressed
+            ? "#dfbf99"
+            : "#fffffff2",
+        ...(scene
+          ? {
+              flexGrow: 1,
+              flexBasis: "45%" as const,
+              borderWidth: 1,
+              borderColor: "#ffecd380",
+            }
+          : {}),
         borderRadius: 13,
         paddingHorizontal: description ? 4 : 12,
         paddingVertical: 12,
@@ -121,7 +142,20 @@ export function Player({
         justifyContent: "center",
       })}
     >
-      {text(s, 16, true)}
+      {scene ? (
+        <Text
+          style={{
+            color: "#fff5e7",
+            fontSize: 16,
+            fontWeight: "600",
+            textAlign: "center",
+          }}
+        >
+          {s}
+        </Text>
+      ) : (
+        text(s, 16, true)
+      )}
     </Pressable>
   );
   const shade = sc.tone ? "#0b211e" : "#32141b";
@@ -279,7 +313,9 @@ export function Player({
                     ? btn("확인", () => say(""))
                     : sc.actions
                         .filter((a) => !a.spot)
-                        .map((a) => btn(a.label, () => act(a)))}
+                        .map((a) =>
+                          btn(a.label, () => act(a), undefined, true),
+                        )}
                 </View>
               </ScrollView>
             </View>

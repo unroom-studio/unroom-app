@@ -326,3 +326,47 @@ test("stale cloud revisions and malformed saves never restore", async () => {
     false,
   );
 });
+
+test("이어하기 시간과 추격 및 은신 상태 검증", () => {
+  const save = {
+    room: "병동 복도",
+    items: [],
+    elapsed: 1.25,
+    updated: 1,
+    flags: { charge: 14.1, noise: 3.6, stage: 1 },
+  };
+  const snapshot = (patch = {}, flags = {}) => ({
+    ...profile,
+    saves: { night: { ...save, ...patch, flags: { ...save.flags, ...flags } } },
+  });
+  for (const flags of [
+    { chase: 1, left: 500 },
+    { hide: 2, quiet: 0 },
+    { charge: 0 },
+    { charge: 100 },
+  ])
+    assert.ok(validProfile(snapshot({}, flags)));
+  for (const flags of [
+    { chase: 1 },
+    { hide: 1 },
+    { charge: 101 },
+    { chase: 2, left: -1 },
+    { hide: 2, quiet: -1 },
+    { chase: 2, hide: 1, left: 250, quiet: 800 },
+  ])
+    assert.equal(validProfile(snapshot({}, flags)), false);
+  for (const patch of [
+    { room: "" },
+    { elapsed: -1 },
+    { elapsed: 1e12 },
+    { updated: -1 },
+  ])
+    assert.equal(validProfile(snapshot(patch)), false);
+  assert.equal(
+    validProfile({
+      ...profile,
+      history: [{ id: "night", ending: "소등", date: -1 }],
+    }),
+    false,
+  );
+});
