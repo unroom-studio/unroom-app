@@ -1,3 +1,4 @@
+import { DeviceCheck } from "./DeviceCheck";
 import { duration as formatElapsed } from "./Session";
 import { useAudioPlayer } from "expo-audio";
 import { Prologue } from "./Prologue";
@@ -26,6 +27,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { catalog } from "./catalog";
 import { empty, Profile, Theme } from "./GameTypes";
 
+const deviceTest = process.env.EXPO_PUBLIC_DEVICE_TEST === "1";
 const defaults = {
   mode: "시스템",
   music: true,
@@ -432,6 +434,8 @@ function Shell() {
     ]);
   const screen = () => {
     switch (page) {
+      case "소리와 진동 테스트":
+        return deviceTest ? <DeviceCheck dark={dark} /> : null;
       case "시작":
         return (
           <View style={{ flexGrow: 1 }}>
@@ -463,6 +467,12 @@ function Shell() {
             ) : (
               button("게스트로 둘러보기", home)
             )}
+            {deviceTest &&
+              button(
+                "소리와 진동 테스트",
+                () => go("소리와 진동 테스트"),
+                false,
+              )}
             {!client && <PolicyLinks ink={sub} />}
           </View>
         );
@@ -938,6 +948,8 @@ function Shell() {
         return (
           <>
             {txt("설정", 28, true)}
+            {deviceTest &&
+              row("소리와 진동 테스트", () => go("소리와 진동 테스트"))}
             {txt("게임 환경", 14, false, sub)}
             <View
               style={{

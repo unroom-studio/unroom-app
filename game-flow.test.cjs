@@ -670,3 +670,67 @@ for (const theme of ["night", "summer", "sugar"]) {
     assert.deepEqual(events, []);
   });
 }
+test("아이폰 체험 화면 · 음원 10개, 정지, 진동 3종", async (t) => {
+  const { DeviceCheck } = require("./DeviceCheck.tsx");
+  const audio = native["expo-audio"],
+    old = audio.useAudioPlayer,
+    h = native["expo-haptics"],
+    events = [];
+  const player = {
+    pause() {
+      events.push("stop");
+    },
+    replace(src) {
+      events.push(src.split("/").pop());
+    },
+    play() {
+      events.push("play");
+    },
+  };
+  audio.useAudioPlayer = () => player;
+  h.selectionAsync = async () => events.push("selection");
+  h.ImpactFeedbackStyle = { Medium: "medium", Heavy: "heavy" };
+  h.impactAsync = async (style) => events.push(style);
+  let tree;
+  t.after(() => {
+    if (tree) act(() => tree.unmount());
+    audio.useAudioPlayer = old;
+    delete h.selectionAsync;
+    delete h.impactAsync;
+    delete h.ImpactFeedbackStyle;
+  });
+  await act(async () => {
+    tree = create(React.createElement(DeviceCheck, { dark: false }));
+  });
+  const tap = async (s) => {
+    const control = tree.root
+      .findAllByType("Pressable")
+      .find((p) => p.findByType("Text").props.children === s);
+    assert.ok(control, s);
+    await act(async () => control.props.onPress());
+  };
+  for (const [name, id] of Object.entries({
+    소등: "nightLoop",
+    "8월 31일": "summerLoop",
+    "설탕으로 만든 집": "sugarLoop",
+    버튼: "switch",
+    "아이템 획득": "collect",
+    "입력 오류": "miss",
+    호출음: "call",
+    발소리: "foot",
+    "문 두드림": "knock",
+    클리어: "resolve",
+  })) {
+    await tap(name);
+    assert.deepEqual(events.slice(-3), ["stop", id + ".wav", "play"]);
+    assert.equal(player.loop, id.endsWith("Loop"));
+  }
+  for (const name of [
+    "소리 정지",
+    "선택 진동",
+    "발소리 진동",
+    "문 두드림 진동",
+  ])
+    await tap(name);
+  assert.deepEqual(events.slice(-4), ["stop", "selection", "medium", "heavy"]);
+});
