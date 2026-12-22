@@ -331,6 +331,12 @@ export function Night(props: GameProps) {
             },
           ],
           [75, 65, "사물함", () => show("공구 상자")],
+          [
+            66,
+            44,
+            "전등 스위치",
+            () => say("딸깍. 전등이 켜지지 않는다. 정전인 것 같다."),
+          ],
           [80, 32, "문", () => show("출입문")],
         ];
         if (f.call >= 2) points.splice(2, 1);
@@ -658,7 +664,6 @@ export function Night(props: GameProps) {
           text("진료실 열쇠 인계 번호 06")
         ) : (
           <>
-            {" "}
             {[308, 309, 311].map((x) =>
               btn(x + "호", () => patch({ target: x }), f.target === x),
             )}
