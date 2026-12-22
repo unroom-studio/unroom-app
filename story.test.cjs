@@ -237,3 +237,92 @@ test("native layouts never render bare strings outside Text", () => {
     visit(source);
   }
 });
+
+const { exchange, validProfile } = require("./Backup.ts");
+const owner = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+  revision = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+const api = "https://example.org",
+  session = { user: { id: owner }, access_token: "test" };
+const profile = {
+  name: "",
+  saves: { summer: fresh("작은 방") },
+  history: [],
+  reviews: {},
+  likes: ["night"],
+};
+test("guest, switched accounts and insecure URLs never send tokens", async () => {
+  let sent = false;
+  for (const [url, id, auth] of [
+    [api, "guest", session],
+    [api, revision, session],
+    ["http://example.org", owner, session],
+    [api, owner, null],
+  ]) {
+    await assert.rejects(
+      exchange(url, id, auth, "GET", null, undefined, () => {
+        sent = true;
+      }),
+      { status: 401 },
+    );
+  }
+  assert.equal(sent, false);
+});
+test("backup uses conditional create, overwrite and delete", async () => {
+  const expected = [
+    ["PUT", null, "If-None-Match", "*"],
+    ["PUT", revision, "If-Match", '"' + revision + '"'],
+    ["DELETE", revision, "If-Match", '"' + revision + '"'],
+  ];
+  for (const [op, rev, key, value] of expected) {
+    const result = await exchange(
+      api,
+      owner,
+      session,
+      op,
+      rev,
+      profile,
+      async (url, init) => {
+        assert.equal(url, api + "/v1/profile");
+        assert.equal(init.headers[key], value);
+        assert.equal(init.headers["X-Player-ID"], owner);
+        return Response.json(
+          op === "DELETE"
+            ? { profile: null, revision: null }
+            : { revision, profile, savedAt: new Date().toISOString() },
+        );
+      },
+    );
+    assert.deepEqual(result.profile, op === "DELETE" ? null : profile);
+  }
+});
+test("stale cloud revisions and malformed saves never restore", async () => {
+  await assert.rejects(
+    exchange(
+      api,
+      owner,
+      session,
+      "PUT",
+      revision,
+      profile,
+      async () => new Response(null, { status: 412 }),
+    ),
+    { status: 412 },
+  );
+  await assert.rejects(
+    exchange(api, owner, session, "GET", null, undefined, async () =>
+      Response.json({ revision, profile: {} }),
+    ),
+    { status: 422 },
+  );
+  assert.equal(
+    validProfile({ ...profile, saves: { summer: fresh("슈퍼 앞") } }),
+    false,
+  );
+  assert.equal(
+    validProfile({
+      ...profile,
+      history: [{ id: "unknown", ending: "x", date: 0 }],
+    }),
+    false,
+  );
+});

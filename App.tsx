@@ -1,3 +1,4 @@
+import { CloudPanel, cloudReady } from "./CloudPanel";
 import { Login, watchAccount, signOut } from "./Account";
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -79,7 +80,38 @@ function Shell() {
     setSettings(next);
     persist("options-v1", next);
   }
+  const generation = useRef(0);
+  const livePage = useRef(page);
+  livePage.current = page;
+  async function restoreBackup(profile: Profile) {
+    if (
+      guest ||
+      latest.current !== data ||
+      livePage.current !== "저장 데이터 관리"
+    )
+      throw Error();
+    const epoch = generation.current;
+    const write = pending.current.then(async () => {
+      if (
+        epoch !== generation.current ||
+        latest.current !== data ||
+        livePage.current !== "저장 데이터 관리"
+      )
+        throw Error();
+      await AsyncStorage.setItem("player-v1:" + uid, JSON.stringify(profile));
+      if (epoch === generation.current && latest.current === data) {
+        latest.current = profile;
+        setData(profile);
+        fail(false);
+      }
+    });
+    pending.current = write.catch(() => {});
+    await write;
+  }
   async function load(user: string) {
+    const epoch = ++generation.current;
+    account(user);
+    fail(false);
     boot(false);
     try {
       await pending.current;
@@ -92,14 +124,15 @@ function Shell() {
         !profile.saves
       )
         throw Error();
+      if (epoch !== generation.current) return;
       latest.current = profile;
       setData(profile);
-      account(user);
+
       setSettings({ ...defaults, ...JSON.parse(prefs || "{}") });
       boot(true);
       fail(false);
     } catch {
-      fail(true);
+      if (epoch === generation.current) fail(true);
     }
   }
   useEffect(
@@ -500,7 +533,7 @@ function Shell() {
         );
       case "데이터 안내":
         return txt(
-          "닉네임, 저장한 테마, 감상과 진행 정보는 이 기기에만 보관합니다. 앱을 삭제하면 로컬 기록이 사라질 수 있습니다. 기기 간 동기화는 지원하지 않습니다.",
+          "닉네임, 보관함, 감상과 진행 기록은 기기에 자동 저장됩니다. 앱 삭제 시 기기 기록이 사라질 수 있습니다. 로그인 후 클라우드 백업을 선택하면 계정별로 서버에 한 벌을 보관합니다. 기기 초기화와 서버 백업 삭제는 별개입니다.",
         );
       case "설정":
         return (
@@ -516,6 +549,16 @@ function Shell() {
       case "저장 데이터 관리":
         return (
           <>
+            {!guest && cloudReady && (
+              <CloudPanel
+                key={uid}
+                uid={uid}
+                profile={data}
+                restore={restoreBackup}
+                ink={fg}
+                card={card}
+              />
+            )}
             {games
               .filter((t) => data.saves[t.id])
               .map((t) => row(t.name, () => erase(t.id), "진행 삭제"))}
