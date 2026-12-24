@@ -58,7 +58,7 @@ export function Prologue({
     >
       <StatusBar style="light" />
       <LinearGradient
-        colors={[
+        colors={summer ? ["#00000010","#00000000","#00000000","#0d1b18aa","#0b1614dd"] : [
           s.shade + "cf",
           s.shade + "18",
           s.shade + "42",
@@ -71,7 +71,7 @@ export function Prologue({
         <SafeAreaView style={{ flex: 1 }}>
           <View
             style={{
-              minHeight: 54,
+              minHeight: summer ? 100 : 54,
               flexDirection: "row",
               paddingHorizontal: 8,
               alignItems: "center",
@@ -112,7 +112,7 @@ export function Prologue({
               justifyContent: "flex-end",
               alignItems: "center",
               paddingHorizontal: 20,
-              paddingBottom: night ? 52 : 32,
+              paddingBottom: night || summer ? 52 : 32,
             }}
           >
             {night && (
@@ -127,7 +127,7 @@ export function Prologue({
                 fontFamily,
                 fontWeight: "600",
                 color: "#fff8e9",
-                fontSize: night ? 76 : summer ? 48 : 34,
+                fontSize: night ? 76 : summer ? 46 : 34,
                 textAlign: "center",
                 marginVertical: 15,
                 textShadowColor: "#0009",
@@ -170,13 +170,13 @@ export function Prologue({
                 justifyContent: "center",
                 gap: 6,
                 opacity: pressed ? 0.6 : 1,
-                minHeight: 56,
+                minHeight: summer ? 50 : 56,
                 paddingHorizontal: 14,
                 width: summer ? "100%" : undefined,
                 borderColor: summer ? "#ffffff70" : "#dabb86",
                 borderWidth: summer ? 1 : 0,
                 borderBottomWidth: night ? 0 : 1,
-                borderRadius: summer ? 5 : 0,
+                borderRadius: summer ? 3 : 0,
                 backgroundColor: summer ? "#10211d80" : "transparent",
               })}
             >
