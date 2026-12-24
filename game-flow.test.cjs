@@ -21,7 +21,7 @@ const native = {
     Animated: { Value: class {}, View: "AnimatedView" },
     AppState: events,
     BackHandler: events,
-    Image: "Image",
+    Image: Object.assign(() => null, {getSize: (_, done) => done(768,1792)}),
     ImageBackground: "ImageBackground",
     View: "View",
     Pressable: "Pressable",

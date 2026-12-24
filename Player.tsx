@@ -196,13 +196,14 @@ export function Player({
   );
   const shade = sc.tone ? "#0b211e" : "#32141b";
   const menu = () => open("메뉴");
+  const [screen, resize] = useState<number>(design.height);
   const room = !!sc.tone && p.room === "작은 방";
   const house = !!sc.tone && ["작은 방","거실","주방","거실 TV"].includes(p.room);
   const calendar = !!sc.tone && p.room === "달력";
   const edge = (a: Action) => house && ["작은 방","거실","주방"].includes(a.label);
-  const fitSpots = !house && !!sc.tone && sc.actions.some((a) => a.spot);
+  const fitSpots = (!house || screen < 730) && !!sc.tone && sc.actions.some((a) => a.spot);
   const [area, measure] = useState({width: 0, height: 0, y: 0, x: 0});
-  const [screen, resize] = useState(design.height as number);
+
   const [photo, setPhoto] = useState<{source: number; ratio: number}>();
   useEffect(() => {
     if (!fitSpots || !Image) return;
@@ -218,7 +219,10 @@ export function Player({
     return () => { active = false; };
   }, [fitSpots, sc.art]);
   const frame = fitSpots && area.width && area.height && photo?.source === sc.art
-    ? sceneFrame(area.width, area.height, photo.ratio, sc.actions, area.y, Math.max(0, screen - area.height - area.y)) : undefined;
+    ? house
+      ? {...sceneFrame(area.width,area.height-96,photo.ratio,sc.actions,48,48),
+         top:sceneFrame(area.width,area.height-96,photo.ratio,sc.actions,48,48).top+48}
+      : sceneFrame(area.width, area.height, photo.ratio, sc.actions, area.y, Math.max(0, screen - area.height - area.y)) : undefined;
   if (film.length) {
     const [image, line] = film[0];
     return (
@@ -294,7 +298,7 @@ export function Player({
               }}
             >
               <Pressable
-                accessibilityLabel="메뉴"
+                accessibilityLabel={calendar?"덮기":"메뉴"}
                 accessibilityRole="button"
                 style={{ padding: 13 }}
                 onPress={() => {
@@ -319,14 +323,18 @@ export function Player({
               </Text>
               <Pressable
                 accessibilityRole="button"
+                disabled={calendar}
                 accessibilityLabel="설정"
                 onPress={menu}
-                style={{ padding: 13 }}
+                style={{ padding: 13, opacity:calendar?0:1 }}
               >
                 <Ionicons name="settings-outline" color="#fff8ee" size={23} />
               </Pressable>
             </View>
-            <View style={house ? {position:"absolute",top:0,bottom:0,left:0,right:0} : { flex: 1, overflow: "hidden" }}
+            {calendar && <Pressable accessibilityRole="button" accessibilityLabel={sc.actions[0].label}
+              onPress={()=>act(sc.actions[0])}
+              style={{position:"absolute",left:0,right:0,top:"15%",bottom:"12%"}}/>}
+            <View pointerEvents={calendar?"none":"box-none"} style={house ? {position:"absolute",top:0,bottom:0,left:0,right:0} : { flex: 1, overflow: "hidden" }}
               onLayout={fitSpots ? e => measure(e.nativeEvent.layout) : undefined}>
               <View style={frame ? {position: "absolute", ...frame} : {flex: 1}}>
               {sc.actions.map(
@@ -388,10 +396,11 @@ export function Player({
             </View>
             <View
               style={{
+                ...(calendar?{display:"none" as const}:{}),
                 backgroundColor: sc.tone ? "transparent" : shade + "90",
                 marginHorizontal: 12,
                 padding: house ? 4 : sc.tone ? 9 : 17,
-                ...(house ? {position:"absolute", bottom: "19%", left:"8%",right:"8%", backgroundColor: note ? "#101c19de" : "transparent"} as const : {}),
+                ...(house ? {position:"absolute", bottom: screen<730?"22%":"19%", left:"8%",right:"8%", backgroundColor: note ? "#101c19de" : "transparent"} as const : {}),
                 borderRadius: 20,
                 maxHeight: "42%",
               }}
@@ -428,7 +437,7 @@ export function Player({
                 </View>
               </ScrollView>
             </View>
-            {sc.tone ? <View pointerEvents="box-none" style={{flexDirection:"row", justifyContent:"space-between",
+            {calendar ? null : sc.tone ? <View pointerEvents="box-none" style={{flexDirection:"row", justifyContent:"space-between",
               paddingHorizontal:18, paddingBottom:screen>730?24:6}}>
               {(["휴대폰","책가방"] as const).map((label,i)=>
                 <Pressable key={label} accessibilityRole="button" accessibilityLabel={i?"책가방":"휴대폰 열기"}
