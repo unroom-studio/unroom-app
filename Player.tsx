@@ -20,7 +20,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { GameProps, fresh } from "./GameTypes";
 import { Action, Story, step } from "./Story";
-import { design, sceneFrame } from "./SceneLayout";
+import { design, sceneFrame, phoneBounds } from "./SceneLayout";
 export { sceneFrame } from "./SceneLayout";
 
 export function Player({
@@ -33,6 +33,8 @@ export function Player({
     [panel, open] = useState(""),
     [lock, inspect] = useState<Action>(),
     [digits, dial] = useState("0000");
+  const [space, setSpace] = useState<{width: number; height: number}>(design);
+  const device = phoneBounds(space.width, space.height);
   const [phone, showPhone] = useState(false);
   const startY = useRef(0);
   const [film, play] = useState<Still[]>([]);
@@ -481,6 +483,9 @@ export function Player({
                 <SafeAreaView
                   style={{ flex: 1, padding: 14, backgroundColor: "#0b191990" }}
                 >
+                  <View style={{flex: 1, justifyContent: "center", alignItems: "center"}}
+                    onLayout={e => setSpace(e.nativeEvent.layout)}>
+                  <View style={device}>
                   <AugustPhone
                     p={p}
                     close={() => showPhone(false)}
@@ -491,6 +496,7 @@ export function Player({
                       }))
                     }
                   />
+                  </View></View>
                 </SafeAreaView>
               </Modal>
             )}
@@ -519,30 +525,14 @@ export function Player({
                     flex: 1,
                   }}
                 >
-                  <ImageBackground
-                    source={lock?.digits ? require("./phone.jpg") : undefined}
-                    imageStyle={
-                      lock?.digits
-                        ? { borderRadius: 46, transform: [{ scale: 1.02 }] }
-                        : undefined
-                    }
-                    resizeMode="stretch"
-                    style={
-                      lock?.digits
-                        ? {
-                            width: "100%",
-                            maxWidth: 340,
-                            alignSelf: "center",
-                            height: "96%",
-                            maxHeight: 660,
-                            overflow: "hidden",
-                            borderRadius: 46,
-                            paddingVertical: 66,
-                            paddingHorizontal: 18,
-                          }
-                        : { maxHeight: "90%" }
-                    }
-                  >
+                  <View onLayout={e => { if (lock?.digits) setSpace(e.nativeEvent.layout); }}
+                    style={lock?.digits ? {flex: 1, justifyContent: "center"} : undefined}>
+                  <View style={lock?.digits ? {
+                    ...device, alignSelf: "center", backgroundColor: "#101113",
+                    borderRadius: 28, borderColor: "#65676a", borderWidth: 2,
+                    paddingHorizontal: 9, paddingVertical: device.height < 520 ? 14 : 32,
+                    overflow: "hidden",
+                  } : {maxHeight: "90%"}}>
                     {lock?.digits && lockedScreen ? (
                       <ImageBackground
                         source={require("./august.jpg")}
@@ -567,6 +557,7 @@ export function Player({
                           >
                             <Ionicons name="close" color="white" size={23} />
                           </Pressable>
+                          <ScrollView contentContainerStyle={{flexGrow: 1}}>
                           <Pressable
                             accessibilityRole="button"
                             accessibilityLabel="암호 입력"
@@ -586,6 +577,8 @@ export function Player({
                               alignItems: "center",
                               justifyContent: "space-between",
                               paddingBottom: 16,
+                              minHeight: 342,
+                              flexGrow: 1, flexBasis: "auto", gap: 14,
                             }}
                           >
                             <View style={{ alignItems: "center", gap: 5 }}>
@@ -637,6 +630,7 @@ export function Player({
                               />
                             </View>
                           </Pressable>
+                          </ScrollView>
                         </LinearGradient>
                       </ImageBackground>
                     ) : (
@@ -788,7 +782,7 @@ export function Player({
                         </ScrollView>
                       </View>
                     )}
-                  </ImageBackground>
+                  </View></View>
                 </Animated.View>
               </View>
             </Modal>
