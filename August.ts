@@ -12,6 +12,7 @@ export const diaryPhotos = [
 ] as const;
 export const times: Record<string, string> = {
   "작은 방": "09:12",
+  거실: "09:12", 창가: "09:12", "거실 TV": "09:12", 보리차: "09:12", 선풍기: "09:12",
   주방: "09:12",
   달력: "09:12",
   문자함: "09:12",

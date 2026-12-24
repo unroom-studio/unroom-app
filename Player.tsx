@@ -156,7 +156,7 @@ export function Player({
           ? pressed
             ? "#252021"
             : sc.tone
-              ? "#10231fb3"
+              ? "#17271db0"
               : "#49252ced"
           : pressed
             ? "#dfbf99"
@@ -169,7 +169,7 @@ export function Player({
               borderColor: "#ffecd380",
             }
           : {}),
-        borderRadius: 13,
+        borderRadius: sc.tone && scene ? 3 : 13,
         paddingHorizontal: description ? 4 : 12,
         paddingVertical: 12,
         minHeight: 48,
@@ -196,10 +196,14 @@ export function Player({
   );
   const shade = sc.tone ? "#0b211e" : "#32141b";
   const menu = () => open("메뉴");
+  const [screen, resize] = useState<number>(design.height);
   const room = !!sc.tone && p.room === "작은 방";
-  const fitSpots = !!sc.tone && sc.actions.some((a) => a.spot);
+  const house = !!sc.tone && ["작은 방","거실","주방","거실 TV"].includes(p.room);
+  const calendar = !!sc.tone && p.room === "달력";
+  const edge = (a: Action) => house && ["작은 방","거실","주방"].includes(a.label);
+  const fitSpots = (!house || screen < 730) && !!sc.tone && sc.actions.some((a) => a.spot);
   const [area, measure] = useState({width: 0, height: 0, y: 0, x: 0});
-  const [screen, resize] = useState(design.height as number);
+
   const [photo, setPhoto] = useState<{source: number; ratio: number}>();
   useEffect(() => {
     if (!fitSpots || !Image) return;
@@ -215,7 +219,10 @@ export function Player({
     return () => { active = false; };
   }, [fitSpots, sc.art]);
   const frame = fitSpots && area.width && area.height && photo?.source === sc.art
-    ? sceneFrame(area.width, area.height, photo.ratio, sc.actions, area.y, Math.max(0, screen - area.height - area.y)) : undefined;
+    ? house
+      ? {...sceneFrame(area.width,area.height-96,photo.ratio,sc.actions,48,48),
+         top:sceneFrame(area.width,area.height-96,photo.ratio,sc.actions,48,48).top+48}
+      : sceneFrame(area.width, area.height, photo.ratio, sc.actions, area.y, Math.max(0, screen - area.height - area.y)) : undefined;
   if (film.length) {
     const [image, line] = film[0];
     return (
@@ -258,7 +265,7 @@ export function Player({
               : sc.art
         }
         style={{ flex: 1, backgroundColor: shade }}
-        resizeMode="cover"
+        resizeMode={calendar ? "contain" : "cover"}
       >
         {frame && (
           <ImageBackground pointerEvents="none" source={sc.art} resizeMode="contain"
@@ -271,7 +278,7 @@ export function Player({
         <StatusBar style="light" />
         <LinearGradient
           style={{ flex: 1 }}
-          colors={sc.tone ? ["#00000075","#00000010","#00000000","#07141088","#071410e6"] : [
+          colors={calendar ? ["transparent","transparent","transparent","transparent","transparent"] : sc.tone ? ["#00000075","#00000010","#00000000","#07141088","#071410e6"] : [
             shade + "ed",
             shade + "38",
             shade + "00",
@@ -287,15 +294,19 @@ export function Player({
                 alignItems: "center",
                 paddingHorizontal: 16,
                 minHeight: sc.tone ? 54 : undefined,
+                marginTop: sc.tone && screen>735 ? 32 : 0, zIndex:2,
               }}
             >
               <Pressable
-                accessibilityLabel="메뉴"
+                accessibilityLabel={calendar?"덮기":"메뉴"}
                 accessibilityRole="button"
                 style={{ padding: 13 }}
-                onPress={menu}
+                onPress={() => {
+                  const back = sc.tone && sc.actions.find(a=>["덮기","방으로","내려놓기"].includes(a.label));
+                  if(back) act(back); else menu();
+                }}
               >
-                <Ionicons name="close" size={24} color="white" />
+                <Ionicons name={sc.tone ? "chevron-back" : "close"} size={24} color="white" />
               </Pressable>
               <Text
                 style={{
@@ -307,19 +318,23 @@ export function Player({
                   textShadowColor: "#000", textShadowRadius: 5,
                 }}
               >
-                {sc.title}
-                {sc.tone && <Text style={{ fontSize: 13 }}>{"\n"}{clock(p)}</Text>}
+                {calendar ? "" : sc.title}
+                {sc.tone && !calendar && <Text style={{ fontSize: 13 }}>{"\n"}{clock(p)}</Text>}
               </Text>
               <Pressable
                 accessibilityRole="button"
+                disabled={calendar}
                 accessibilityLabel="설정"
                 onPress={menu}
-                style={{ padding: 13 }}
+                style={{ padding: 13, opacity:calendar?0:1 }}
               >
                 <Ionicons name="settings-outline" color="#fff8ee" size={23} />
               </Pressable>
             </View>
-            <View style={{ flex: 1, overflow: "hidden" }}
+            {calendar && <Pressable accessibilityRole="button" accessibilityLabel={sc.actions[0].label}
+              onPress={()=>act(sc.actions[0])}
+              style={{position:"absolute",left:0,right:0,top:"15%",bottom:"12%"}}/>}
+            <View pointerEvents={calendar?"none":"box-none"} style={house ? {position:"absolute",top:0,bottom:0,left:0,right:0} : { flex: 1, overflow: "hidden" }}
               onLayout={fitSpots ? e => measure(e.nativeEvent.layout) : undefined}>
               <View style={frame ? {position: "absolute", ...frame} : {flex: 1}}>
               {sc.actions.map(
@@ -366,11 +381,11 @@ export function Player({
                   ),
               )}
               </View>
-              {room && !note && sc.actions.filter(a => !a.spot).map(a => {
-                const left = a.label === "선풍기";
+              {house && !note && sc.actions.filter(edge).map(a => {
+                const left = a.label === "작은 방" || p.room === "주방";
                 return <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label}
                   onPress={() => act(a)}
-                  style={{position: "absolute", top: "49%", ...(left ? {left: 6} : {right: 6}),
+                  style={{position: "absolute", top: "43%", ...(left ? {left: 6} : {right: 6}),
                     minWidth: 52, minHeight: 56, alignItems: "center", justifyContent: "center"}}>
                   <Text style={{color: "white", fontSize: 14, fontWeight: "600", textAlign:"center",
                     textShadowColor:"#000", textShadowRadius:5, lineHeight:22}}>
@@ -381,25 +396,28 @@ export function Player({
             </View>
             <View
               style={{
+                ...(calendar?{display:"none" as const}:{}),
                 backgroundColor: sc.tone ? "transparent" : shade + "90",
                 marginHorizontal: 12,
-                padding: room ? 4 : sc.tone ? 9 : 17,
+                padding: house ? 4 : sc.tone ? 9 : 17,
+                ...(house ? {position:"absolute", bottom: screen<730?"22%":"19%", left:"8%",right:"8%", backgroundColor: note ? "#101c19de" : "transparent"} as const : {}),
                 borderRadius: 20,
                 maxHeight: "42%",
               }}
             >
-              <ScrollView ref={sheet} contentContainerStyle={{ gap: room && !note ? 0 : 12 }}>
+              <ScrollView ref={sheet} contentContainerStyle={{ gap: house && !note ? 0 : 12 }}>
                 <Text
                   style={{
                     textAlign: "center",
-                    fontSize: 17,
-                    lineHeight: 26,
+                    fontSize: sc.tone ? 16 : 17,
+                    fontFamily: sc.tone ? "serif" : undefined,
+                    lineHeight: 24,
                     color: "#fff8ed",
                     textShadowColor: "#000",
                     textShadowRadius: 5,
                   }}
                 >
-                  {note || (room ? (p.flags.read ? "창문 너머로 매미 소리가 들린다." : sc.text.split("\n").pop()) : sc.text)}
+                  {note || (calendar ? "" : sc.text)}
                 </Text>
                 <View
                   style={{
@@ -411,42 +429,31 @@ export function Player({
                 >
                   {note
                     ? btn("확인", () => say(""))
-                    : room ? null : sc.actions
-                        .filter((a) => !a.spot)
+                    : sc.actions
+                        .filter((a) => !a.spot && !edge(a) && !(house && a.label==="할머니"))
                         .map((a) =>
                           btn(a.label, () => act(a), undefined, true),
                         )}
                 </View>
               </ScrollView>
             </View>
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-around",
-                paddingVertical: room ? 1 : 6,
-              }}
-            >
-              {sc.tone && p.flags.read && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="휴대폰 열기"
-                  onPress={() => showPhone(true)}
-                  style={{
-                    flex: 1,
-                    minWidth: 48,
-                    alignItems: "center",
-                    paddingVertical: room ? 3 : 10,
-                    gap: 5,
-                  }}
-                >
-                  <Ionicons
-                    name="phone-portrait-outline"
-                    color="#ffecd3"
-                    size={21}
-                  />
-                  <Text style={{ color: "#ffecd3", fontSize: 14 }}>휴대폰</Text>
-                </Pressable>
-              )}
+            {calendar ? null : sc.tone ? <View pointerEvents="box-none" style={{flexDirection:"row", justifyContent:"space-between",
+              paddingHorizontal:18, paddingBottom:screen>730?24:6}}>
+              {(["휴대폰","책가방"] as const).map((label,i)=>
+                <Pressable key={label} accessibilityRole="button" accessibilityLabel={i?"책가방":"휴대폰 열기"}
+                  onPress={()=>{
+                    if(i) open("소지품");
+                    else if(!p.flags.read) act({label:"휴대폰",digits:true,code:"0721",next:"문자함"});
+                    else showPhone(true);
+                  }} style={{alignItems:"center",width:68,minHeight:60}}>
+                  <Image source={i?require("./aug31/quickBag.png"):require("./aug31/quickPhone.png")}
+                    resizeMode="contain" style={{width:50,height:50}}/>
+                  {!i && !p.flags.read && <Text style={{position:"absolute",right:6,top:0,
+                    color:"white",backgroundColor:"#d92a29",borderRadius:12,borderWidth:1,
+                    borderColor:"white",width:23,lineHeight:21,textAlign:"center"}}>1</Text>}
+                  <Text style={{color:"white",fontSize:13,textShadowColor:"#000",textShadowRadius:5}}>{label}</Text>
+                </Pressable>)}
+            </View> : <View style={{flexDirection:"row",justifyContent:"space-around",paddingVertical:6}}>
               {(["기록", "힌트", "조사", "소지품"] as const).map((k) =>
                 k === "조사" && !sc.actions.some((a) => a.spot) ? null : (
                   <Pressable
@@ -489,7 +496,7 @@ export function Player({
                   </Pressable>
                 ),
               )}
-            </View>
+            </View>}
             {phone && (
               <Modal
                 transparent
@@ -764,6 +771,7 @@ export function Player({
                           ) : panel === "메뉴" ? (
                             <>
                               {props.controls}
+                              {sc.tone && btn("기록", () => open("기록"))}
                               {btn("힌트", () => open("힌트"))}
                               {sc.actions.some((a) => a.spot) &&
                                 btn("조사할 곳", () => open("조사"))}
