@@ -1,0 +1,6 @@
+const path=require('node:path'),fs=require('node:fs')
+const outdir=path.resolve(process.argv[2]||'dist')
+const alias=Object.fromEntries(['expo-linear-gradient','expo-status-bar','expo-audio','expo-haptics','react-native-safe-area-context','@expo/vector-icons'].map(k=>[k,path.resolve(__dirname,'platform.jsx')]))
+for(const name of ['react','react-dom','react-native-web'])alias[name==='react-native-web'?'react-native':name]=path.dirname(require.resolve(name+'/package.json'))
+require('esbuild').buildSync({absWorkingDir:__dirname,alias,entryPoints:['entry.jsx'],bundle:true,outdir,minify:true,jsx:'automatic',define:{'process.env.NODE_ENV':'"production"',__DEV__:'false'},loader:{'.jpg':'file','.png':'file','.ttf':'file','.wav':'empty'}})
+fs.copyFileSync(path.join(__dirname,'index.html'),path.join(outdir,'index.html'))
