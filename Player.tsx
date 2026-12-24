@@ -1,6 +1,6 @@
 import { AugustLock } from "./AugustDevice";
 import { AugustPhone } from "./AugustPhone";
-import { clock, morningMessage } from "./August";
+import { clock, diaryPhotos, morningMessage } from "./August";
 import { cutsFor, cases, Still } from "./SummerCuts";
 import { useSession } from "./Session";
 import { LinearGradient } from "expo-linear-gradient";
@@ -202,6 +202,11 @@ export function Player({
   const [screen, resize] = useState<number>(design.height);
   const room = !!sc.tone && p.room === "작은 방";
   const house = !!sc.tone && ["작은 방","거실","주방","거실 TV"].includes(p.room);
+  const map = p.room==="종이 지도";
+  const paper = map || p.room==="방학 일기";
+  const page = p.flags.page || 0;
+  const pasted = page===4 || (page===1 && !p.flags.aug10);
+  const index = page===0 ? 0 : pasted ? page : page+1;
   const calendar = !!sc.tone && p.room === "달력";
   const edge = (a: Action) => house && ["작은 방","거실","주방"].includes(a.label);
   const fitSpots = (!house || screen < 730) && !!sc.tone && sc.actions.some((a) => a.spot);
@@ -261,7 +266,7 @@ export function Player({
       style={{ flex: 1, overflow: "hidden", transform: [{ translateX: shake }] }}>
       <ImageBackground
         source={
-          frame
+          paper ? (map ? require("./aug31/playground.jpg") : require("./aug31/dayroom.jpg")) : frame
             ? undefined
             : p.room === "여행 가방"
               ? cases[p.flags.pack || 0]
@@ -281,7 +286,7 @@ export function Player({
         <StatusBar style="light" />
         <LinearGradient
           style={{ flex: 1 }}
-          colors={calendar ? ["transparent","transparent","transparent","transparent","transparent"] : sc.tone ? ["#00000075","#00000010","#00000000","#07141088","#071410e6"] : [
+          colors={paper ? ["#0c1817bb","#0c1817bb","#0c1817bb","#0c1817bb","#0c1817bb"] : calendar ? ["transparent","transparent","transparent","transparent","transparent"] : sc.tone ? ["#00000075","#00000010","#00000000","#07141088","#071410e6"] : [
             shade + "ed",
             shade + "38",
             shade + "00",
@@ -301,11 +306,11 @@ export function Player({
               }}
             >
               <Pressable
-                accessibilityLabel={calendar?"덮기":"메뉴"}
+                accessibilityLabel={map?"접기":calendar||paper?"덮기":"메뉴"}
                 accessibilityRole="button"
                 style={{ padding: 13 }}
                 onPress={() => {
-                  const back = sc.tone && sc.actions.find(a=>["덮기","방으로","내려놓기"].includes(a.label));
+                  const back = sc.tone && sc.actions.find(a=>["접기","덮기","방으로","내려놓기"].includes(a.label));
                   if(back) act(back); else menu();
                 }}
               >
@@ -321,7 +326,7 @@ export function Player({
                   textShadowColor: "#000", textShadowRadius: 5,
                 }}
               >
-                {calendar ? "" : inbox ? "작은 방" : sc.title}
+                {map ? "친구가 그려 준 지도" : calendar ? "" : inbox ? "작은 방" : sc.title}
                 {sc.tone && !calendar && <Text style={{ fontSize: 13 }}>{"\n"}{clock(p)}</Text>}
               </Text>
               <Pressable
@@ -334,6 +339,44 @@ export function Player({
                 <Ionicons name="settings-outline" color="#fff8ee" size={23} />
               </Pressable>
             </View>
+            {paper ? <View style={{flex:1,marginHorizontal:22,paddingVertical:16,gap:14}}>
+              {map ? <>
+                <Text style={{fontSize:24,color:"white",fontFamily:"serif"}}>우리 아지트 가는 길</Text>
+                <Text style={{color:"white",fontSize:15}}>{sc.text}</Text>
+                <View style={{flex:1,alignItems:"center",justifyContent:"center"}}>
+                  <Image source={sc.art} style={{height:"94%",aspectRatio:972/1618,maxWidth:"95%",borderRadius:14,transform:[{rotate:"1deg"}]}} resizeMode="contain"/>
+                </View>
+                <Text style={{color:"white",fontSize:17,textAlign:"center",fontFamily:"serif"}}>길 잃지 말고 잘 찾아오셈 ㅋㅋ</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="학교 뒤로" onPress={()=>act(sc.actions[0])}
+                  style={{padding:14,borderWidth:1,borderColor:"#ffffff88",backgroundColor:"#10201a99",borderRadius:3}}>
+                  <Text style={{textAlign:"center",color:"white",fontSize:16}}>지도 접기</Text>
+                </Pressable>
+              </> : <>
+                <ImageBackground source={require("./aug31/diaryPaper.jpg")} style={{flex:1,padding:18}}>
+                  <ScrollView contentContainerStyle={{flexGrow:1,gap:10}}>
+                    <Text style={{fontFamily:"serif",fontSize:23,color:"#353729"}}>8월 {diaryPhotos[index][0]}일</Text>
+                    <Text style={{fontFamily:"serif",fontSize:17,lineHeight:27,color:"#353729"}}>{sc.text.replace(/^8월 10일\n|^\d \/ 4 +/,"")}</Text>
+                    {pasted ? <View style={{alignSelf:"center",padding:8,paddingBottom:24,width:"80%",backgroundColor:"#fffef7",transform:[{rotate:"2deg"}]}}>
+                      <Image source={diaryPhotos[index][1]} style={{width:"100%",aspectRatio:1}}/>
+                    </View> : <View style={{flex:1,minHeight:58,borderStyle:"dashed",borderWidth:1,borderColor:"#847b66",justifyContent:"center"}}>
+                      <Text style={{color:"#514c3e",textAlign:"center"}}>글에 어울리는 사진을 골라 보자.</Text></View>}
+                    {pasted && <Pressable accessibilityRole="button" accessibilityLabel={index===1?"다음 장으로":"덮기"} onPress={()=>act(sc.actions[0])} style={{paddingVertical:14}}>
+                      <Text style={{textAlign:"right",fontSize:17,color:"#343529"}}>{index===1?"사진은 벌써 붙여 뒀네. 다음 장으로  ›":"일기장 덮기  ›"}</Text>
+                    </Pressable>}
+                  </ScrollView>
+                </ImageBackground>
+                {!pasted && <ImageBackground source={require("./aug31/diaryPaper.jpg")} style={{padding:12,gap:12}}>
+                  <Text style={{color:"#353729",fontSize:16}}>{note || "봉투 속 사진"}</Text>
+                  <View style={{flexDirection:"row",gap:7,justifyContent:"center"}}>
+                    {sc.actions.filter(a=>a.label!=="덮기").map((a,i)=>
+                      <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={()=>act(a)}
+                        style={{width:"23%",padding:4,paddingBottom:12,backgroundColor:"#fffef7",transform:[{rotate:i%2?"3deg":"-3deg"}]}}>
+                        <Image source={diaryPhotos[["봉숭아","","옥수수","불꽃놀이","이불집"].indexOf(a.label)][1]} style={{width:"100%",aspectRatio:1}}/>
+                      </Pressable>)}
+                  </View>
+                </ImageBackground>}
+              </>}
+            </View> : <>
             {calendar && <Pressable accessibilityRole="button" accessibilityLabel={sc.actions[0].label}
               onPress={()=>act(sc.actions[0])}
               style={{position:"absolute",left:0,right:0,top:"15%",bottom:"12%"}}/>}
@@ -500,6 +543,7 @@ export function Player({
                 ),
               )}
             </View>}
+            </>}
             {(phone || inbox) && (
               <Modal
                 transparent
