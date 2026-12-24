@@ -25,7 +25,7 @@ const pictures = {
   table: require("./table.jpg"),
   yard: require("./yard.jpg"),
   shed: require("./shed.jpg"),
-  market: require("./market.jpg"),
+  market: require("./aug31/market.jpg"),
   bench: require("./bench.jpg"),
   road: require("./road.jpg"),
   school: require("./aug31/playground.jpg"),
@@ -242,8 +242,8 @@ export const summerStory: Story = (p) => {
             (i, j) =>
               pt(
                 i,
-                [18, 74, 27, 80, 48][j],
-                [27, 36, 56, 69, 82][j],
+                [76, 26, 23, 20, 74][j],
+                [18, 76, 18, 46, 46][j],
                 groceries.includes(i)
                   ? {
                       set: { [i]: f[i] ? 0 : 1 },
@@ -385,40 +385,41 @@ export const summerStory: Story = (p) => {
         [go("내리막", "강둑"), go("윗길", "짐 챙기기")],
       );
     case "짐 챙기기": {
-      const list = ["일기장", "사진봉투", "옷", "모자", "충전기", "세면도구"];
+      const list = ["일기장", "사진봉투", "옷", "모자", "충전기", "충전기 줄"];
       return scene(
         "deskView",
         "가방 옆 준비물 목록\n" +
-          list.map((i) => (has(i) ? "✓ " : "□ ") + i).join("  "),
+          list.map((i) => (has(i)||(i==="충전기 줄"&&has("세면도구")) ? "✓ " : "□ ") + i).join("  "),
         "방 안 다섯 곳에서 남은 물건을 찾자.",
         [
-          ...list.flatMap((i, j) =>
-            has(i)
+          ...list.flatMap((i, j):Action[] =>
+            has(i) || (i==="충전기 줄" && has("세면도구"))
               ? []
-              : [
+              : i==="모자"?[go("모자 찾으러 마당으로","저녁 마당")]:i.startsWith("충전기")?[{label:i,give:i}]: [
                   pt(
                     i,
-                    [22, 0, 36, 70, 84, 50][j],
-                    [58, 0, 82, 28, 58, 45][j],
+                    [33, 0, 90, 70, 84, 50][j],
+                    [60, 0, 28, 28, 58, 45][j],
                     { give: i },
                   ),
                 ],
           ),
-          ...(list.every(has) ? [go("가방 열기", "여행 가방")] : []),
+          ...(list.every(i=>has(i)||(i==="충전기 줄"&&has("세면도구"))) ? [go("가방 열기", "여행 가방")] : []),
         ],
       );
     }
+    case "저녁 마당": return scene("yard",has("모자")?"다 챙겼다. 방으로 가자.":"평상에 모자가 있다.","",[...(has("모자")?[]:[{label:"모자 챙기기",give:"모자"}]),go("방으로","짐 챙기기")]);
     case "여행 가방": {
       const n = f.pack || 0;
       return scene(
         "evening",
         "가방에 넣은 짐  " + n + " / 3",
-        "바닥에 단단한 것, 맨 위에 구겨지면 안 되는 것.",
+        "일기장과 사진부터 넣고 충전기 줄을 감자.",
         [
-          ...["모자", "책과 사진", "옷과 파우치"]
+          ...["옷과 모자", "책과 사진", "충전기와 줄"]
             .filter((_, i) => [2, 0, 1][i] >= n)
             .map((label): Action =>
-              label === ["책과 사진", "옷과 파우치", "모자"][n]
+              label === ["책과 사진", "충전기와 줄", "옷과 모자"][n]
                 ? {
                     label,
                     next: n === 2 ? "대문 앞" : undefined,

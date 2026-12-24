@@ -169,6 +169,7 @@ export function Player({
   );
   const shade = sc.tone ? "#0b211e" : "#32141b";
   const menu = () => open("메뉴");
+  const fitSpots = !!sc.tone && sc.actions.some(a=>a.spot);
   if(film.length){
     const [image,line]=film[0];
     return <ImageBackground key={String(image)} source={image} onLoad={()=>setReady(true)} style={{flex:1,backgroundColor:"#14231e"}}>
@@ -182,7 +183,7 @@ export function Player({
   return (
     <Animated.View style={{ flex: 1, transform: [{ translateX: shake }] }}>
       <ImageBackground
-        source={p.room === "작은 방" ? undefined : p.room==="여행 가방"? cases[p.flags.pack||0]:sc.art}
+        source={fitSpots ? undefined : p.room==="여행 가방"? cases[p.flags.pack||0]:sc.art}
         style={{ flex: 1, backgroundColor: shade }}
         resizeMode="cover"
       >
@@ -235,7 +236,7 @@ export function Player({
               </Pressable>
             </View>
             <View style={{ flex: 1 }}>
-              {p.room === "작은 방" && (
+              {fitSpots && (
                 <ImageBackground
                   source={sc.art}
                   resizeMode="stretch"
