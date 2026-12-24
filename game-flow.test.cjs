@@ -803,3 +803,14 @@ test("8월 31일 · 화면 전체에 맞추고 상하단 조작 영역을 제외
     if (w===402) assert.ok(r.width>=w);
   }
 });
+
+test("처음 온 플레이어가 오답 힌트를 읽고 거실을 거쳐 생일을 찾는다", t => {
+  const ui = mount(t,require("./Summer.tsx").Summer);
+  ui.tap("휴대폰","암호 입력","0","1","0","1","잠금 해제","비밀번호 힌트 보기","확인");
+  assert.equal(ui.saved().flags.birthHint,1);
+  ui.resume();
+  ui.tap("거실","주방","벽 달력","지난달");
+  assert.equal(ui.saved().flags.birthday,1);
+  ui.tap("덮기","거실","작은 방","휴대폰","암호 입력","0","7","2","1","잠금 해제");
+  assert.equal(ui.saved().room,"문자함");
+});
