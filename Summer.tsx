@@ -1,22 +1,40 @@
+import { morningMessage } from "./August";
 import React from "react";
 import type { GameProps } from "./GameTypes";
 import { Player } from "./Player";
 import type { Action, Story, Scene } from "./Story";
 const pictures = {
+  lunch:require("./aug31/lunch.jpg"),
+  shop: require("./aug31/shop.jpg"),
+  cat: require("./aug31/cat.jpg"),
+  sniff: require("./aug31/sniff.jpg"),
+  pet: require("./aug31/pet.jpg"),
+  pawA: require("./aug31/pawA.jpg"),
+  stretch: require("./aug31/stretch.jpg"),
+  soda: require("./aug31/soda.jpg"),
+  shopping: require("./aug31/shopping.jpg"),
+  roadkid: require("./aug31/roadkid.jpg"),
+  worn: require("./aug31/worn.jpg"),
+  kid: require("./aug31/kid.jpg"),
+  deskView: require("./aug31/deskView.jpg"),
+  tallerFan: require("./aug31/tallerFan.jpg"),
+  empty: require("./aug31/empty.jpg"),
+
+  diary10: require("./aug31/stream.jpg"),
   morning: require("./morning.jpg"),
   table: require("./table.jpg"),
   yard: require("./yard.jpg"),
   shed: require("./shed.jpg"),
-  market: require("./market.jpg"),
+  market: require("./aug31/market.jpg"),
   bench: require("./bench.jpg"),
   road: require("./road.jpg"),
-  school: require("./school.jpg"),
+  school: require("./aug31/playground.jpg"),
   creek: require("./creek.jpg"),
   hideout: require("./hideout.jpg"),
   stop: require("./stop.jpg"),
   evening: require("./evening.jpg"),
-  gate: require("./gate.jpg"),
-  car: require("./car.jpg"),
+  gate: require("./aug31/roadHome.jpg"),
+  car: require("./aug31/end.jpg"),
 };
 const memories = ["봉숭아", "옥수수", "불꽃놀이", "이불집"];
 const diary = [
@@ -27,15 +45,20 @@ const diary = [
 ];
 const groceries = ["두부 한 모", "콩나물 한 봉지", "달걀 10개"];
 const snacks = [
-  [
-    "유리병 탄산음료",
-    "병 안에서 유리 구슬이 달그락거린다. 끝까지 꺼내진 못했다.",
-  ],
-  ["포도맛 아이스바", "입술이 보라색이다. 슈퍼 유리에 비친 내 얼굴이 웃긴다."],
-  ["슬러시", "급하게 한 모금. 이마 한가운데가 찡하다."],
-  ["바나나우유", "짧은 빨대를 돌려 가며 마지막 한 방울까지 마셨다."],
-  ["과일 사탕", "제일 좋아하는 귤 맛은 할머니 드리려고 주머니에 넣었다."],
-  ["아이스크림 콘", "콘 끝에 모인 초콜릿을 한 입에 톡."],
+ ["칠성사이다","한 모금에 코끝이 톡! 나도 모르게 딸꾹질이 났다."],
+ ["포도바","한 입 베어 무니 이가 시리다. 녹기 전에 한 입 더!"],
+ ["블루슬러시","쪼오옥. 아, 머리야! 혀가 파래졌나 슬쩍 내밀어 봤다."],
+ ["바나나우유","쪼로록, 쪼록. 병 바닥에 남은 한 모금까지 쪽!"],
+ ["후르츠캔디","빨간 건 내 거! 나머지는 친구들이랑 나눠 먹어야지."],
+ ["월드콘","한 입 와삭. 고소한 땅콩이 씹힌다. 콘 끝에 든 초콜릿은 맨 마지막에!"]
+];
+const treats = [
+ [require("./aug31/snack0-0.jpg"),require("./aug31/snack0-1.jpg")],
+ [require("./aug31/snack1-0.jpg"),require("./aug31/snack1-1.jpg")],
+ [require("./aug31/snack2-0.jpg"),require("./aug31/snack2-1.jpg")],
+ [require("./aug31/snack3-0.jpg"),require("./aug31/snack3-1.jpg")],
+ [require("./aug31/snack4-0.jpg"),require("./aug31/snack4-1.jpg")],
+ [require("./aug31/snack5-0.jpg"),require("./aug31/snack5-1.jpg")],
 ];
 const go = (label: string, next: string): Action => ({ label, next });
 const pt = (
@@ -65,7 +88,7 @@ export const summerStory: Story = (p) => {
     case "작은 방":
       return scene(
         "morning",
-        "8월 31일  오전 9:12\n매미 소리 사이로 짧게 진동이 울린다.",
+        "8월 31일  오전 9:12\n머리맡의 휴대폰이 켜졌다.",
         "휴대폰 뒷면에 쓴 말. ‘내 생일!!’ 주방 달력에 동그라미가 있었다.",
         [
           pt(
@@ -84,9 +107,10 @@ export const summerStory: Story = (p) => {
               ? { next: "방학 일기" }
               : { note: "엄마의 메시지부터 확인하자." },
           ),
-          go("주방", "주방"),
+          go("주방", "주방"),go("선풍기","선풍기"),
         ],
       );
+    case "선풍기":return scene("tallerFan","이불 끝이 바람에 살짝 들썩인다.","",[go("작은 방","작은 방")]);
     case "문자함":
       return scene(
         "morning",
@@ -96,7 +120,7 @@ export const summerStory: Story = (p) => {
           {
             label: "엄마 · 09:12",
             set: { read: 1 },
-            note: "저녁 여섯 시 반쯤 데리러 갈게. 할머니 말씀 잘 듣고 있어~",
+            note: morningMessage,
           },
           go("닫기", "작은 방"),
         ],
@@ -111,7 +135,7 @@ export const summerStory: Story = (p) => {
           go("작은 방", "작은 방"),
           page === 4
             ? go("아침 먹기", "아침밥")
-            : { label: "할머니", note: "“밀린 그림일기는 다 했니?”" },
+            : { label: "할머니", note: "할머니: 일기부터 마저 쓰고 와. 밥은 그때 먹자." },
         ],
       );
     case "달력":
@@ -128,6 +152,7 @@ export const summerStory: Story = (p) => {
         ],
       );
     case "방학 일기":
+      if(page===1 && !f.aug10)return scene("diary10","8월 10일\n아홉 시에 만나서 냇가로 갔다. 한 시에 김밥을 다 먹었다. 세 시엔 소나기가 와서 다리 밑에 숨었다. 다섯 시가 돼서야 집에 갔다.","사진은 벌써 붙여 뒀네.",[{label:"다음 장으로", set:{aug10:1}},go("덮기","작은 방")]);
       return scene(
         "morning",
         page === 4
@@ -149,7 +174,7 @@ export const summerStory: Story = (p) => {
     case "아침밥":
       return scene(
         "table",
-        "“두부 한 모, 콩나물 한 봉지, 달걀 열 개. 남는 돈으론 너 먹을 거 하나 사.”",
+        "할머니: 두부 한 모, 콩나물 한 봉지, 달걀 열 개. 남는 돈으론 너 먹을 거 하나 사.",
         "자전거는 마당에 있다.",
         [{ label: "심부름 쪽지 챙기기", give: "심부름 쪽지", next: "마당" }],
       );
@@ -161,20 +186,20 @@ export const summerStory: Story = (p) => {
         [
           pt("뒷바퀴", 40, 64, { next: "자전거" }),
           pt("창고", 16, 34, { next: "창고" }),
-          pt("평상", 74, 68, { note: "고양이가 기지개를 켜고 도로 잠들었다." }),
+          pt("평상", 74, 68, { note: "햇살이 따뜻하다." }),
           ...(f.air && f.free ? [go("슈퍼로", "우리슈퍼")] : []),
         ],
       );
     case "창고":
       return scene(
-        "shed",
-        "햇빛 속에 먼지가 둥둥 떠다닌다.",
+        has("K-27")?"empty":"shed",
+        has("K-27")?"내 열쇠가 걸려 있던 자리만 비었다.":"할아버지는 내 열쇠에만 풀빛 실을 묶어 두셨다.",
         "K-27 열쇠와 공기 펌프가 필요하다.",
         [
           ...["K-17", "K-27", "공기 펌프"]
             .filter((i) => !has(i))
-            .map((i, j) =>
-              pt(i, 20 + j * 25, 32 + j * 21, {
+            .map((i) =>
+              pt(i, i==="K-27"?50:i==="K-17"?20:80, i==="공기 펌프"?68:32, {
                 give: i,
                 note: i + "을 챙겼다.",
               }),
@@ -188,7 +213,7 @@ export const summerStory: Story = (p) => {
         (f.free ? "잠금이 풀렸다." : "잠금쇠 옆 각인 K-27") +
           "  " +
           (f.air ? "타이어가 단단하다." : "타이어가 납작하다."),
-        "창고에 들러 보자.",
+        "풀빛 실이 달린 열쇠와 펌프가 필요하다.",
         [
           ...p.items
             .filter((i) =>
@@ -206,6 +231,7 @@ export const summerStory: Story = (p) => {
         ],
       );
     case "우리슈퍼": {
+      if(!f.inside)return scene("shop","가게 앞 평상에서 고양이가 자고 있다.","열린 문 안으로 들어가자.",[pt("가게 안",45,54,{set:{inside:1}}),pt("고양이",85,65,{next:"평상의 고양이"})]);
       const cart = groceries.filter((i) => f[i]);
       return scene(
         "market",
@@ -216,8 +242,8 @@ export const summerStory: Story = (p) => {
             (i, j) =>
               pt(
                 i,
-                [18, 74, 27, 80, 48][j],
-                [27, 36, 56, 69, 82][j],
+                [76, 26, 23, 20, 74][j],
+                [18, 76, 18, 46, 46][j],
                 groceries.includes(i)
                   ? {
                       set: { [i]: f[i] ? 0 : 1 },
@@ -233,79 +259,50 @@ export const summerStory: Story = (p) => {
               ),
           ),
           { label: "쪽지", note: groceries.join(" · ") },
-          ...(cart.length === 3 ? [go("계산대 · 6,600원", "간식 하나")] : []),
+          ...(cart.length === 3 ? [go("계산대 · 6,600원", "장바구니")] : []),
         ],
       );
     }
+    case "장바구니":
+      return scene("shopping","두부 한 모, 콩나물 한 봉지, 달걀 열 알.","빠진 게 없는지 보자.",[go("계산하기","간식 하나"),go("다시 보기","우리슈퍼")]);
     case "간식 하나":
-      return scene(
-        "market",
-        "“하나만 골라 봐.”",
-        "하나를 골라 밖으로 나가자.",
-        snacks.map(([label], i) => ({
-          label,
-          set: { snack: i },
-          next: "슈퍼 앞",
-        })),
-      );
+      return scene("soda","잔돈으로 먹고 싶은 거 하나 골라.","간식을 골라 보자.",snacks.map(([label],i)=>pt(label,i%2?73:25,[19,43,72][Math.floor(i/2)],{set:{snack:i},next:"간식 고르기"})));
+    case "간식 고르기":
+      return {...scene("shop",snacks[f.snack][0]+" 하나 주세요!","평상에서 먹자.",[go("평상으로","슈퍼 앞"),go("다시 고르기","간식 하나")]),art:treats[f.snack][0]};
     case "슈퍼 앞":
-      return scene(
-        "bench",
-        "평상 끝에 앉아 " + snacks[f.snack][0] + " 포장을 뜯었다.",
-        "평상을 눌러 잠깐 쉬자.",
-        [pt("평상", 42, 72, { note: snacks[f.snack][1], next: "점심" })],
-      );
+      return {...scene("bench",snacks[f.snack][1],"집에 갈 시간이다.",[go("고양이","평상의 고양이"),go("집으로","점심")]),art:treats[f.snack][1]};
+    case "평상의 고양이": {
+      const back={label:"돌아가기",next:f.snack===undefined?"우리슈퍼":"슈퍼 앞",set:{cat:0}};
+      if(f.cat===1)return scene("sniff","가만히 있으니 손끝에 코를 댔다.","얼굴이나 앞발을 눌러 보자.",[pt("얼굴",46,46,{set:{cat:2}}),pt("앞발",25,70,{set:{cat:3}}),back]);
+      if(f.cat===2)return scene("pet","손바닥에 뺨을 꾹 밀어 온다.","한 번 더 쓰다듬자.",[pt("쓰다듬기",48,44,{set:{cat:4}}),back]);
+      if(f.cat===3)return scene("pawA","손바닥 위에 하얀 앞발이 톡. 우리, 악수한 거야?","",[back]);
+      if(f.cat===4)return scene("stretch","눈을 꼭 감고 앞발을 쭈우욱 뻗는다.","",[back]);
+      return scene("cat","평상 그늘에 먼저 자리를 잡은 녀석.","다가가 보자.",[pt("고양이",45,53,{set:{cat:1}}),back]);
+    }
     case "점심":
       return scene(
-        "table",
+        "lunch",
         "콩나물국을 다 먹을 때쯤 문자가 왔다.",
         "친구의 문자를 읽자.",
         [
           {
-            label: "문자 · 13:10",
-            note: "학교 뒤 큰 나무에서 보자! 우체통에 넣어 둔 거 챙겨 와.",
-            next: "학교 가는 길",
+            label: "문자 · 11:48",
+            note: "민준: 한 시 반까지 와 ㅋㅋ",
+            next: "학교 가는 길", set:{meet:1},
             take: "심부름 쪽지",
           },
         ],
       );
     case "학교 가는 길":
-      return scene(
-        "road",
-        "논길 끝에 학교 지붕이 보인다.",
-        "학교에 가기 전에 우체통을 보자.",
-        [
-          pt(
-            "우체통",
-            78,
-            43,
-            has("종이 지도")
-              ? { note: "비었다." }
-              : {
-                  give: "종이 지도",
-                  note: "학교 뒤 큰 나무에서 냇가까지 파란 선이 이어져 있다.",
-                },
-          ),
-          go("운동장", "학교"),
-        ],
-      );
+      return scene("roadkid","논길 끝에 학교가 보인다. 오늘은 운동장이 유난히 조용하다.","학교로 가자.",[go("운동장","학교")]);
     case "학교":
-      return scene(
-        "school",
-        "텅 빈 운동장. 그네가 혼자 흔들린다.",
-        "지도를 들고 큰 나무 그늘로 가자.",
-        [
-          pt(
-            "큰 나무",
-            26,
-            40,
-            has("종이 지도")
-              ? { note: "새 문자 한 통. “먼저 냇가에 와 있어!”", next: "냇가" }
-              : { note: "우체통에 뭘 두고 왔더라." },
-          ),
-          go("논길", "학교 가는 길"),
-        ],
-      );
+      return scene("school",f.school?"학교 뒤로 난 길이 보인다.":"친구들 문자를 먼저 확인하자.","친구가 그려 준 지도를 보자.",[
+      f.school?pt("접어 둔 지도",49,69,{next:"종이 지도",give:"종이 지도"}):{label:"문자 확인",set:{school:1},note:"민준: 우리 너무 더워서 개울로 먼저 왔어 ㅋㅋ\n지우: 학교 뒤로 와. 저번에 그려 준 지도 있잖아."},
+      go("철봉","철봉")]);
+    case "철봉":return scene("kid","손바닥이 뜨끈하다. 몇 초나 버틸 수 있을까?","",[go("내려오기","학교")]);
+    case "종이 지도":return scene("worn","여러 번 접어서 모서리가 닳았다.","빨간 점선을 따라가자.",[go("학교 뒤로","골목"),go("접기","학교")]);
+    case "골목":return scene("road",["세 갈래 길이 나왔다.","우체통을 지나니 두 길이 보인다.","나무 그늘 아래로 물소리가 들린다."][f.lane||0],"친구들 지도를 다시 보자.",[
+      ...["빨간 우체통","느티나무","작은 다리"].map((label,i)=>({label,...(i===(f.lane||0)?i===2?{next:"냇가"}:{set:{lane:i+1}}:{note:"이쪽은 막다른 길이다."})})),go("지도 보기","종이 지도")]);
     case "냇가":
       return scene(
         "creek",
@@ -348,7 +345,7 @@ export const summerStory: Story = (p) => {
     case "우리 사진":
       return scene(
         "hideout",
-        "작년 여름의 우리가 웃고 있다. 올해 찍은 사진을 옆에 나란히 놓았다.",
+        "처음 같이 놀았던 다리다. 그날도 수박을 먹었지.",
         "한 장은 남기고 한 장은 가져가자.",
         [
           {
@@ -365,6 +362,7 @@ export const summerStory: Story = (p) => {
         "햇볕은 그대로인데 비가 쏟아진다.",
         "공사 안내에서 물이 차지 않은 길을 찾자.",
         [
+          {label:"하트 그리기",set:{heart:1}},
           pt("공사 안내", 54, 45, {
             note: "하천변 통행 금지 · 학교 담장을 따라 윗길로 우회하세요.",
           }),
@@ -387,40 +385,41 @@ export const summerStory: Story = (p) => {
         [go("내리막", "강둑"), go("윗길", "짐 챙기기")],
       );
     case "짐 챙기기": {
-      const list = ["일기장", "사진봉투", "옷", "모자", "충전기", "세면도구"];
+      const list = ["일기장", "사진봉투", "옷", "모자", "충전기", "충전기 줄"];
       return scene(
-        "evening",
+        "deskView",
         "가방 옆 준비물 목록\n" +
-          list.map((i) => (has(i) ? "✓ " : "□ ") + i).join("  "),
+          list.map((i) => (has(i)||(i==="충전기 줄"&&has("세면도구")) ? "✓ " : "□ ") + i).join("  "),
         "방 안 다섯 곳에서 남은 물건을 찾자.",
         [
-          ...list.flatMap((i, j) =>
-            has(i)
+          ...list.flatMap((i, j):Action[] =>
+            has(i) || (i==="충전기 줄" && has("세면도구"))
               ? []
-              : [
+              : i==="모자"?[go("모자 찾으러 마당으로","저녁 마당")]:i.startsWith("충전기")?[{label:i,give:i}]: [
                   pt(
                     i,
-                    [22, 0, 36, 70, 84, 50][j],
-                    [58, 0, 82, 28, 58, 45][j],
+                    [33, 0, 90, 70, 84, 50][j],
+                    [60, 0, 28, 28, 58, 45][j],
                     { give: i },
                   ),
                 ],
           ),
-          ...(list.every(has) ? [go("가방 열기", "여행 가방")] : []),
+          ...(list.every(i=>has(i)||(i==="충전기 줄"&&has("세면도구"))) ? [go("가방 열기", "여행 가방")] : []),
         ],
       );
     }
+    case "저녁 마당": return scene("yard",has("모자")?"다 챙겼다. 방으로 가자.":"평상에 모자가 있다.","",[...(has("모자")?[]:[{label:"모자 챙기기",give:"모자"}]),go("방으로","짐 챙기기")]);
     case "여행 가방": {
       const n = f.pack || 0;
       return scene(
         "evening",
         "가방에 넣은 짐  " + n + " / 3",
-        "바닥에 단단한 것, 맨 위에 구겨지면 안 되는 것.",
+        "일기장과 사진부터 넣고 충전기 줄을 감자.",
         [
-          ...["모자", "책과 사진", "옷과 파우치"]
+          ...["옷과 모자", "책과 사진", "충전기와 줄"]
             .filter((_, i) => [2, 0, 1][i] >= n)
             .map((label): Action =>
-              label === ["책과 사진", "옷과 파우치", "모자"][n]
+              label === ["책과 사진", "충전기와 줄", "옷과 모자"][n]
                 ? {
                     label,
                     next: n === 2 ? "대문 앞" : undefined,
@@ -434,7 +433,7 @@ export const summerStory: Story = (p) => {
     case "대문 앞":
       return scene(
         "gate",
-        "오후 6:30   엄마에게 전화가 왔다.",
+        f.called?"할머니: 이거 엄마랑 먹어. 다음 방학에도 놀러 와.":"오후 6:24   엄마에게 전화가 왔다.",
         "전화를 받고 할머니께 인사하자.",
         [
           f.called
@@ -442,7 +441,7 @@ export const summerStory: Story = (p) => {
             : {
                 label: "전화 받기",
                 set: { called: 1 },
-                note: "“우리 딸, 엄마 왔어. 차 보이지?”",
+                note: "엄마: 거의 다 왔어. 할머니한테 말씀드리고 나와.",
               },
         ],
       );

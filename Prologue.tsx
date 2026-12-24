@@ -20,10 +20,10 @@ const scenes = {
     shade: "#2b1014",
   },
   summer: {
-    image: require("./august.jpg"),
+    image: require("./aug31/cover.jpg"),
     title: "8월 31일",
     line: "감성   ·   자유 탐색",
-    action: "시작하기",
+    action: "그때로 돌아가기",
     shade: "#122422",
   },
   night: {
