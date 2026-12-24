@@ -11,7 +11,7 @@ const icons=["chatbubble-ellipses","checkbox","images","camera","call","map"] as
 const colors=["#6c9a28","#d99432","#6b729c","#546473","#278956","#3c83ac"];
 export function AugustPhone({p,mark,close}:Props){
  const [page,go]=useState("홈"),[draft,choose]=useState(-1),[calling,call]=useState(""),[tab,tabs]=useState("연락처");
- const history=useRef<ScrollView>(null),now=clock(p),list=threads(p),f=p.flags;
+ const history=useRef<React.ElementRef<typeof ScrollView>>(null),now=clock(p),list=threads(p),f=p.flags;
  const chat=page==="엄마"||page==="동네 친구들"?list[page]:undefined;
  const final=page==="동네 친구들"&&now==="18:36"&&!replies[f.reply];
  const enter=(name:string)=>{
