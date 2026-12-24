@@ -543,11 +543,11 @@ export function Player({
                   }}
                 >
                   <View onLayout={e => { if (lock?.digits) setSpace(e.nativeEvent.layout); }}
-                    style={lock?.digits ? {flex: 1, justifyContent: "center"} : undefined}>
+                    style={lock?.digits ? {flex: 1, justifyContent: "center"} : {maxHeight: "100%"}}>
                   <View style={lock?.digits ? {
                     ...device, alignSelf: "center", backgroundColor: "#101113",
                     borderRadius: 28, borderColor: "#65676a", borderWidth: 2,
-                    paddingHorizontal: 9, paddingVertical: device.height < 520 ? 14 : 32,
+                    paddingHorizontal: 9, paddingVertical: device.height < 590 ? 14 : 32,
                     overflow: "hidden",
                   } : {maxHeight: "90%"}}>
                     {lock?.digits && lockedScreen ? (
@@ -617,7 +617,7 @@ export function Player({
                                 padding: 14,
                                 borderRadius: 6,
                                 backgroundColor: "#152331ed",
-                                width: "91%",
+                                width: "95%",
                                 gap: 8,
                               }}
                             >
@@ -659,7 +659,7 @@ export function Player({
                           borderRadius: 22,
                         }}
                       >
-                        <ScrollView contentContainerStyle={{ gap: 14 }}>
+                        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: lock?.digits && device.height < 590 ? 6 : 14 }}>
                           {lock?.digits ? (
                             <ImageBackground source={require("./august.jpg")}>
                               <View
