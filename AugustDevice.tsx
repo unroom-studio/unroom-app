@@ -5,7 +5,7 @@ import {morningMessage} from "./August";
 
 type BodyProps = {children:React.ReactNode; now:string; close:()=>void};
 export function AugustDevice({children,now,close}:BodyProps){
-  return <ImageBackground source={require("./aug31/casePhone.png")} resizeMode="contain" style={{flex:1}}>
+  return <ImageBackground source={require("./aug31/casePhone.png")} resizeMode="contain" style={{flex:1,borderRadius:36,overflow:"hidden"}}>
     <View style={{position:"absolute",left:"6%",right:"6%",top:"9%",bottom:"11.3%",backgroundColor:"#111317",overflow:"hidden"}}>
       <View style={{flexDirection:"row",justifyContent:"space-between",paddingHorizontal:7,paddingVertical:4}}>
         {["SKT   3G",now,"◢   86%  ▮"].map(t=><Text key={t} style={{color:"white",fontSize:12}}>{t}</Text>)}

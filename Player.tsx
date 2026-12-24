@@ -37,6 +37,8 @@ export function Player({
   const [space, setSpace] = useState<{width: number; height: number}>(design);
   const device = phoneBounds(space.width, space.height);
   const [phone, showPhone] = useState(false);
+  const inbox = p.room==="문자함";
+  function dismissPhone(){showPhone(false); if(inbox) update(old=>({...old,room:"작은 방"}));}
 
   const [film, play] = useState<Still[]>([]);
   const [ready, setReady] = useState(false);
@@ -73,13 +75,13 @@ export function Player({
   }, [p]);
   useEffect(() => {
     let b = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (phone) showPhone(false);
+      if (phone || inbox) dismissPhone();
       else if (lock) inspect(undefined);
       else open(panel ? "" : "메뉴");
       return true;
     });
     return () => b.remove();
-  }, [panel, lock, phone]);
+  }, [panel, lock, phone,inbox]);
 
   const failures = useRef(0);
   const [cooldown, setCooldown] = useState(0);
@@ -319,7 +321,7 @@ export function Player({
                   textShadowColor: "#000", textShadowRadius: 5,
                 }}
               >
-                {calendar ? "" : sc.title}
+                {calendar ? "" : inbox ? "작은 방" : sc.title}
                 {sc.tone && !calendar && <Text style={{ fontSize: 13 }}>{"\n"}{clock(p)}</Text>}
               </Text>
               <Pressable
@@ -397,7 +399,7 @@ export function Player({
             </View>
             <View
               style={{
-                ...(calendar?{display:"none" as const}:{}),
+                ...(calendar||inbox?{display:"none" as const}:{}),
                 backgroundColor: sc.tone ? "transparent" : shade + "90",
                 marginHorizontal: 12,
                 padding: house ? 4 : sc.tone ? 9 : 17,
@@ -498,12 +500,12 @@ export function Player({
                 ),
               )}
             </View>}
-            {phone && (
+            {(phone || inbox) && (
               <Modal
                 transparent
                 animationType="fade"
                 visible
-                onRequestClose={() => showPhone(false)}
+                onRequestClose={dismissPhone}
               >
                 <SafeAreaView
                   style={{ flex: 1, padding: 14, backgroundColor: "#0b191990" }}
@@ -513,7 +515,7 @@ export function Player({
                   <View style={device}>
                   <AugustPhone
                     p={p}
-                    close={() => showPhone(false)}
+                    close={dismissPhone}
                     mark={(patch) =>
                       update((old) => ({
                         ...old,

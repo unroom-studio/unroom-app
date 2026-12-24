@@ -42,7 +42,7 @@ const colors = [
   "#3c83ac",
 ];
 export function AugustPhone({ p, mark, close }: Props) {
-  const [page, go] = useState("홈"),
+  const [page, go] = useState(p.room==="문자함"?"메시지":"홈"),
     [draft, choose] = useState(-1),
     [calling, call] = useState(""),
     [tab, tabs] = useState("연락처");
@@ -75,6 +75,7 @@ export function AugustPhone({ p, mark, close }: Props) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      {...(label==="×" && p.room==="문자함"?{accessibilityLabel:"닫기"}:{})}
       style={{ paddingHorizontal: 14, minHeight: 48, justifyContent: "center" }}
       onPress={fn}
     >
@@ -109,7 +110,7 @@ export function AugustPhone({ p, mark, close }: Props) {
             {key("×", () => {
               call("");
               choose(-1);
-              go("홈");
+              if(p.room==="문자함") close(); else go("홈");
             })}
           </LinearGradient>
         )}
