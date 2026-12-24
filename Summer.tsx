@@ -1,8 +1,10 @@
+import { morningMessage } from "./August";
 import React from "react";
 import type { GameProps } from "./GameTypes";
 import { Player } from "./Player";
 import type { Action, Story, Scene } from "./Story";
 const pictures = {
+  diary10: require("./aug31/stream.jpg"),
   morning: require("./morning.jpg"),
   table: require("./table.jpg"),
   yard: require("./yard.jpg"),
@@ -65,7 +67,7 @@ export const summerStory: Story = (p) => {
     case "작은 방":
       return scene(
         "morning",
-        "8월 31일  오전 9:12\n매미 소리 사이로 짧게 진동이 울린다.",
+        "8월 31일  오전 9:12\n머리맡의 휴대폰이 켜졌다.",
         "휴대폰 뒷면에 쓴 말. ‘내 생일!!’ 주방 달력에 동그라미가 있었다.",
         [
           pt(
@@ -96,7 +98,7 @@ export const summerStory: Story = (p) => {
           {
             label: "엄마 · 09:12",
             set: { read: 1 },
-            note: "저녁 여섯 시 반쯤 데리러 갈게. 할머니 말씀 잘 듣고 있어~",
+            note: morningMessage,
           },
           go("닫기", "작은 방"),
         ],
@@ -111,7 +113,7 @@ export const summerStory: Story = (p) => {
           go("작은 방", "작은 방"),
           page === 4
             ? go("아침 먹기", "아침밥")
-            : { label: "할머니", note: "“밀린 그림일기는 다 했니?”" },
+            : { label: "할머니", note: "할머니: 일기부터 마저 쓰고 와. 밥은 그때 먹자." },
         ],
       );
     case "달력":
@@ -128,6 +130,7 @@ export const summerStory: Story = (p) => {
         ],
       );
     case "방학 일기":
+      if(page===1 && !f.aug10)return scene("diary10","8월 10일\n아홉 시에 만나서 냇가로 갔다. 한 시에 김밥을 다 먹었다. 세 시엔 소나기가 와서 다리 밑에 숨었다. 다섯 시가 돼서야 집에 갔다.","사진은 벌써 붙여 뒀네.",[{label:"다음 장으로", set:{aug10:1}},go("덮기","작은 방")]);
       return scene(
         "morning",
         page === 4
@@ -149,7 +152,7 @@ export const summerStory: Story = (p) => {
     case "아침밥":
       return scene(
         "table",
-        "“두부 한 모, 콩나물 한 봉지, 달걀 열 개. 남는 돈으론 너 먹을 거 하나 사.”",
+        "할머니: 두부 한 모, 콩나물 한 봉지, 달걀 열 개. 남는 돈으론 너 먹을 거 하나 사.",
         "자전거는 마당에 있다.",
         [{ label: "심부름 쪽지 챙기기", give: "심부름 쪽지", next: "마당" }],
       );
@@ -168,13 +171,13 @@ export const summerStory: Story = (p) => {
     case "창고":
       return scene(
         "shed",
-        "햇빛 속에 먼지가 둥둥 떠다닌다.",
+        has("K-27")?"내 열쇠가 걸려 있던 자리만 비었다.":"할아버지는 내 열쇠에만 풀빛 실을 묶어 두셨다.",
         "K-27 열쇠와 공기 펌프가 필요하다.",
         [
           ...["K-17", "K-27", "공기 펌프"]
             .filter((i) => !has(i))
-            .map((i, j) =>
-              pt(i, 20 + j * 25, 32 + j * 21, {
+            .map((i) =>
+              pt(i, i==="K-27"?50:i==="K-17"?20:80, i==="공기 펌프"?68:32, {
                 give: i,
                 note: i + "을 챙겼다.",
               }),
@@ -188,7 +191,7 @@ export const summerStory: Story = (p) => {
         (f.free ? "잠금이 풀렸다." : "잠금쇠 옆 각인 K-27") +
           "  " +
           (f.air ? "타이어가 단단하다." : "타이어가 납작하다."),
-        "창고에 들러 보자.",
+        "풀빛 실이 달린 열쇠와 펌프가 필요하다.",
         [
           ...p.items
             .filter((i) =>
@@ -434,7 +437,7 @@ export const summerStory: Story = (p) => {
     case "대문 앞":
       return scene(
         "gate",
-        "오후 6:30   엄마에게 전화가 왔다.",
+        f.called?"할머니: 이거 엄마랑 먹어. 다음 방학에도 놀러 와.":"오후 6:24   엄마에게 전화가 왔다.",
         "전화를 받고 할머니께 인사하자.",
         [
           f.called
@@ -442,7 +445,7 @@ export const summerStory: Story = (p) => {
             : {
                 label: "전화 받기",
                 set: { called: 1 },
-                note: "“우리 딸, 엄마 왔어. 차 보이지?”",
+                note: "엄마: 거의 다 왔어. 할머니한테 말씀드리고 나와.",
               },
         ],
       );
