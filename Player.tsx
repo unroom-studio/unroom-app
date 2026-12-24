@@ -1,5 +1,6 @@
+import { AugustLock } from "./AugustDevice";
 import { AugustPhone } from "./AugustPhone";
-import { clock, morningMessage } from "./August";
+import { clock, diaryPhotos, morningMessage } from "./August";
 import { cutsFor, cases, Still } from "./SummerCuts";
 import { useSession } from "./Session";
 import { LinearGradient } from "expo-linear-gradient";
@@ -36,7 +37,9 @@ export function Player({
   const [space, setSpace] = useState<{width: number; height: number}>(design);
   const device = phoneBounds(space.width, space.height);
   const [phone, showPhone] = useState(false);
-  const startY = useRef(0);
+  const inbox = p.room==="문자함";
+  function dismissPhone(){showPhone(false); if(inbox) update(old=>({...old,room:"작은 방"}));}
+
   const [film, play] = useState<Still[]>([]);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -72,14 +75,14 @@ export function Player({
   }, [p]);
   useEffect(() => {
     let b = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (phone) showPhone(false);
+      if (phone || inbox) dismissPhone();
       else if (lock) inspect(undefined);
       else open(panel ? "" : "메뉴");
       return true;
     });
     return () => b.remove();
-  }, [panel, lock, phone]);
-  const [lockedScreen, setLockedScreen] = useState(true);
+  }, [panel, lock, phone,inbox]);
+
   const failures = useRef(0);
   const [cooldown, setCooldown] = useState(0);
   useEffect(() => {
@@ -99,7 +102,7 @@ export function Player({
     }
     if (a.code && !lock) {
       cue(a.digits ? "call" : "tap");
-      setLockedScreen(true);
+      say("");
       inspect(a);
       dial(a.digits ? "" : "0000");
       return;
@@ -199,6 +202,11 @@ export function Player({
   const [screen, resize] = useState<number>(design.height);
   const room = !!sc.tone && p.room === "작은 방";
   const house = !!sc.tone && ["작은 방","거실","주방","거실 TV"].includes(p.room);
+  const map = p.room==="종이 지도";
+  const paper = map || p.room==="방학 일기";
+  const page = p.flags.page || 0;
+  const pasted = page===4 || (page===1 && !p.flags.aug10);
+  const index = page===0 ? 0 : pasted ? page : page+1;
   const calendar = !!sc.tone && p.room === "달력";
   const edge = (a: Action) => house && ["작은 방","거실","주방"].includes(a.label);
   const fitSpots = (!house || screen < 730) && !!sc.tone && sc.actions.some((a) => a.spot);
@@ -258,7 +266,7 @@ export function Player({
       style={{ flex: 1, overflow: "hidden", transform: [{ translateX: shake }] }}>
       <ImageBackground
         source={
-          frame
+          paper ? (map ? require("./aug31/playground.jpg") : require("./aug31/dayroom.jpg")) : frame
             ? undefined
             : p.room === "여행 가방"
               ? cases[p.flags.pack || 0]
@@ -278,7 +286,7 @@ export function Player({
         <StatusBar style="light" />
         <LinearGradient
           style={{ flex: 1 }}
-          colors={calendar ? ["transparent","transparent","transparent","transparent","transparent"] : sc.tone ? ["#00000075","#00000010","#00000000","#07141088","#071410e6"] : [
+          colors={paper ? ["#0c1817bb","#0c1817bb","#0c1817bb","#0c1817bb","#0c1817bb"] : calendar ? ["transparent","transparent","transparent","transparent","transparent"] : sc.tone ? ["#00000075","#00000010","#00000000","#07141088","#071410e6"] : [
             shade + "ed",
             shade + "38",
             shade + "00",
@@ -298,11 +306,11 @@ export function Player({
               }}
             >
               <Pressable
-                accessibilityLabel={calendar?"덮기":"메뉴"}
+                accessibilityLabel={map?"접기":calendar||paper?"덮기":"메뉴"}
                 accessibilityRole="button"
                 style={{ padding: 13 }}
                 onPress={() => {
-                  const back = sc.tone && sc.actions.find(a=>["덮기","방으로","내려놓기"].includes(a.label));
+                  const back = sc.tone && sc.actions.find(a=>["접기","덮기","방으로","내려놓기"].includes(a.label));
                   if(back) act(back); else menu();
                 }}
               >
@@ -318,7 +326,7 @@ export function Player({
                   textShadowColor: "#000", textShadowRadius: 5,
                 }}
               >
-                {calendar ? "" : sc.title}
+                {map ? "친구가 그려 준 지도" : calendar ? "" : inbox ? "작은 방" : sc.title}
                 {sc.tone && !calendar && <Text style={{ fontSize: 13 }}>{"\n"}{clock(p)}</Text>}
               </Text>
               <Pressable
@@ -331,6 +339,44 @@ export function Player({
                 <Ionicons name="settings-outline" color="#fff8ee" size={23} />
               </Pressable>
             </View>
+            {paper ? <View style={{flex:1,marginHorizontal:22,paddingVertical:16,gap:14}}>
+              {map ? <>
+                <Text style={{fontSize:24,color:"white",fontFamily:"serif"}}>우리 아지트 가는 길</Text>
+                <Text style={{color:"white",fontSize:15}}>{sc.text}</Text>
+                <View style={{flex:1,alignItems:"center",justifyContent:"center"}}>
+                  <Image source={sc.art} style={{height:"94%",aspectRatio:972/1618,maxWidth:"95%",borderRadius:14,transform:[{rotate:"1deg"}]}} resizeMode="contain"/>
+                </View>
+                <Text style={{color:"white",fontSize:17,textAlign:"center",fontFamily:"serif"}}>길 잃지 말고 잘 찾아오셈 ㅋㅋ</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="학교 뒤로" onPress={()=>act(sc.actions[0])}
+                  style={{padding:14,borderWidth:1,borderColor:"#ffffff88",backgroundColor:"#10201a99",borderRadius:3}}>
+                  <Text style={{textAlign:"center",color:"white",fontSize:16}}>지도 접기</Text>
+                </Pressable>
+              </> : <>
+                <ImageBackground source={require("./aug31/diaryPaper.jpg")} style={{flex:1,padding:18}}>
+                  <ScrollView contentContainerStyle={{flexGrow:1,gap:10}}>
+                    <Text style={{fontFamily:"serif",fontSize:23,color:"#353729"}}>8월 {diaryPhotos[index][0]}일</Text>
+                    <Text style={{fontFamily:"serif",fontSize:17,lineHeight:27,color:"#353729"}}>{sc.text.replace(/^8월 10일\n|^\d \/ 4 +/,"")}</Text>
+                    {pasted ? <View style={{alignSelf:"center",padding:8,paddingBottom:24,width:"80%",backgroundColor:"#fffef7",transform:[{rotate:"2deg"}]}}>
+                      <Image source={diaryPhotos[index][1]} style={{width:"100%",aspectRatio:1}}/>
+                    </View> : <View style={{flex:1,minHeight:58,borderStyle:"dashed",borderWidth:1,borderColor:"#847b66",justifyContent:"center"}}>
+                      <Text style={{color:"#514c3e",textAlign:"center"}}>글에 어울리는 사진을 골라 보자.</Text></View>}
+                    {pasted && <Pressable accessibilityRole="button" accessibilityLabel={index===1?"다음 장으로":"덮기"} onPress={()=>act(sc.actions[0])} style={{paddingVertical:14}}>
+                      <Text style={{textAlign:"right",fontSize:17,color:"#343529"}}>{index===1?"사진은 벌써 붙여 뒀네. 다음 장으로  ›":"일기장 덮기  ›"}</Text>
+                    </Pressable>}
+                  </ScrollView>
+                </ImageBackground>
+                {!pasted && <ImageBackground source={require("./aug31/diaryPaper.jpg")} style={{padding:12,gap:12}}>
+                  <Text style={{color:"#353729",fontSize:16}}>{note || "봉투 속 사진"}</Text>
+                  <View style={{flexDirection:"row",gap:7,justifyContent:"center"}}>
+                    {sc.actions.filter(a=>a.label!=="덮기").map((a,i)=>
+                      <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={()=>act(a)}
+                        style={{width:"23%",padding:4,paddingBottom:12,backgroundColor:"#fffef7",transform:[{rotate:i%2?"3deg":"-3deg"}]}}>
+                        <Image source={diaryPhotos[["봉숭아","","옥수수","불꽃놀이","이불집"].indexOf(a.label)][1]} style={{width:"100%",aspectRatio:1}}/>
+                      </Pressable>)}
+                  </View>
+                </ImageBackground>}
+              </>}
+            </View> : <>
             {calendar && <Pressable accessibilityRole="button" accessibilityLabel={sc.actions[0].label}
               onPress={()=>act(sc.actions[0])}
               style={{position:"absolute",left:0,right:0,top:"15%",bottom:"12%"}}/>}
@@ -396,7 +442,7 @@ export function Player({
             </View>
             <View
               style={{
-                ...(calendar?{display:"none" as const}:{}),
+                ...(calendar||inbox?{display:"none" as const}:{}),
                 backgroundColor: sc.tone ? "transparent" : shade + "90",
                 marginHorizontal: 12,
                 padding: house ? 4 : sc.tone ? 9 : 17,
@@ -497,12 +543,13 @@ export function Player({
                 ),
               )}
             </View>}
-            {phone && (
+            </>}
+            {(phone || inbox) && (
               <Modal
                 transparent
                 animationType="fade"
                 visible
-                onRequestClose={() => showPhone(false)}
+                onRequestClose={dismissPhone}
               >
                 <SafeAreaView
                   style={{ flex: 1, padding: 14, backgroundColor: "#0b191990" }}
@@ -512,7 +559,7 @@ export function Player({
                   <View style={device}>
                   <AugustPhone
                     p={p}
-                    close={() => showPhone(false)}
+                    close={dismissPhone}
                     mark={(patch) =>
                       update((old) => ({
                         ...old,
@@ -537,9 +584,9 @@ export function Player({
               <View
                 style={{
                   flex: 1,
-                  backgroundColor: "#16100fc0",
+                  backgroundColor: lock?.digits ? "#07141540" : "#16100fc0",
                   justifyContent: "center",
-                  padding: 20,
+                  padding: lock?.digits ? 10 : 20,
                 }}
               >
                 <Animated.View
@@ -551,184 +598,29 @@ export function Player({
                 >
                   <View onLayout={e => { if (lock?.digits) setSpace(e.nativeEvent.layout); }}
                     style={lock?.digits ? {flex: 1, justifyContent: "center"} : {maxHeight: "100%"}}>
-                  <View style={lock?.digits ? {
-                    ...device, alignSelf: "center", backgroundColor: "#101113",
-                    borderRadius: 28, borderColor: "#65676a", borderWidth: 2,
-                    paddingHorizontal: 9, paddingVertical: device.height < 590 ? 14 : 32,
-                    overflow: "hidden",
-                  } : {maxHeight: "90%"}}>
-                    {lock?.digits && lockedScreen ? (
-                      <ImageBackground
-                        source={require("./august.jpg")}
-                        style={{
-                          flex: 1,
-                          borderRadius: 10,
-                          overflow: "hidden",
-                        }}
-                      >
-                        <LinearGradient
-                          colors={["#071524cf", "#0715246e", "#02140bd9"]}
-                          style={{ flex: 1 }}
-                        >
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="닫기"
-                            style={{ alignSelf: "flex-start", padding: 14 }}
-                            onPress={() => {
-                              inspect(undefined);
-                              say("");
-                            }}
-                          >
-                            <Ionicons name="close" color="white" size={23} />
-                          </Pressable>
-                          <ScrollView contentContainerStyle={{flexGrow: 1}}>
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="암호 입력"
-                            onTouchStart={(e) => {
-                              startY.current = e.nativeEvent.pageY;
-                            }}
-                            onTouchEnd={(e) => {
-                              if (startY.current - e.nativeEvent.pageY > 32)
-                                setLockedScreen(false);
-                            }}
-                            onPress={() => {
-                              cue("tap");
-                              setLockedScreen(false);
-                            }}
-                            style={{
-                              flex: 1,
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              paddingBottom: 16,
-                              minHeight: 342,
-                              flexGrow: 1, flexBasis: "auto", gap: 14,
-                            }}
-                          >
-                            <View style={{ alignItems: "center", gap: 5 }}>
-                              <Text style={{ fontSize: 15, color: "white" }}>
-                                8월 31일
-                              </Text>
-                              <Text
-                                style={{
-                                  fontSize: 48,
-                                  color: "white",
-                                  fontWeight: "300",
-                                }}
-                              >
-                                09:12
-                              </Text>
-                            </View>
-                            <View
-                              style={{
-                                padding: 14,
-                                borderRadius: 6,
-                                backgroundColor: "#152331ed",
-                                width: "95%",
-                                gap: 8,
-                              }}
-                            >
-                              <Text style={{ color: "#c3ddef", fontSize: 13 }}>
-                                새 문자메시지 (1)　　 오전 9:12
-                              </Text>
-                              <Text
-                                style={{ color: "white", fontWeight: "bold" }}
-                              >
-                                엄마
-                              </Text>
-                              <Text style={{ color: "white", lineHeight: 20 }}>
-                                {morningMessage}
-                              </Text>
-                            </View>
-                            <View style={{ alignItems: "center", gap: 12 }}>
-                              <Text style={{ color: "white" }}>
-                                위로 쓸어올려 열기
-                              </Text>
-                              <View
-                                style={{
-                                  height: 4,
-                                  width: 90,
-                                  borderRadius: 3,
-                                  backgroundColor: "white",
-                                }}
-                              />
-                            </View>
-                          </Pressable>
-                          </ScrollView>
-                        </LinearGradient>
-                      </ImageBackground>
-                    ) : (
+                  {lock?.digits ? <View style={{...device,alignSelf:"center"}}>
+                    <AugustLock digits={digits} now={clock(p)} error={note} cooldown={cooldown}
+                      dial={value=>{cue("tap");say("");dial(value)}}
+                      close={()=>{inspect(undefined); say("")}}
+                      hint={()=>{
+                        update(old=>({...old,flags:{...old.flags,birthHint:1}}));
+                        inspect(undefined);say("");
+                      }}
+                      unlock={()=>act(lock)}/>
+                  </View> : (
                       <View
                         style={{
-                          backgroundColor: lock?.digits ? "#e6ebe2" : cream,
+                          backgroundColor: cream,
                           maxHeight: "100%",
                           padding: lock ? 10 : 20,
                           borderRadius: 22,
                         }}
                       >
-                        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: lock?.digits && device.height < 590 ? 6 : 14 }}>
-                          {lock?.digits ? (
-                            <ImageBackground source={require("./august.jpg")}>
-                              <View
-                                style={{
-                                  backgroundColor: "#03182990",
-                                  alignItems: "center",
-                                  padding: 10,
-                                }}
-                              >
-                                <Text style={{ fontSize: 32, color: "white" }}>
-                                  09:12
-                                </Text>
-                                <Text style={{ color: "white" }}>8월 31일</Text>
-                              </View>
-                            </ImageBackground>
-                          ) : (
-                            text(lock?.label || panel, 21, true)
-                          )}
+                        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
+                          {text(lock?.label || panel, 21, true)}
                           {lock ? (
                             <>
-                              {cooldown && lock.digits
-                                ? text(cooldown + "초 뒤에 다시 시도해 주세요.")
-                                : note
-                                  ? text(note)
-                                  : null}
-                              {lock.digits ? (
-                                <>
-                                  <Text
-                                    style={{
-                                      textAlign: "center",
-                                      letterSpacing: 8,
-                                      fontSize: 25,
-                                      color: ink,
-                                    }}
-                                  >
-                                    {"●".repeat(digits.length) +
-                                      "○".repeat(4 - digits.length)}
-                                  </Text>
-                                  <View
-                                    style={{
-                                      flexDirection: "row",
-                                      flexWrap: "wrap",
-                                    }}
-                                  >
-                                    {"123456789⌫0".split("").map((d) => (
-                                      <View
-                                        key={d}
-                                        style={{ width: "33%", padding: 4 }}
-                                      >
-                                        {btn(d, () => {
-                                          say("");
-                                          dial(
-                                            d === "⌫"
-                                              ? digits.slice(0, -1)
-                                              : (digits + d).slice(0, 4),
-                                          );
-                                        })}
-                                      </View>
-                                    ))}
-                                  </View>
-                                </>
-                              ) : (
+                              {note ? text(note) : null}
                                 <View
                                   style={{
                                     flexDirection: "row",
@@ -762,9 +654,8 @@ export function Player({
                                     );
                                   })}
                                 </View>
-                              )}
                               {btn(
-                                lock.digits ? "잠금 해제" : "걸쇠 당기기",
+                                "걸쇠 당기기",
                                 () => act(lock),
                               )}
                             </>
@@ -807,7 +698,7 @@ export function Player({
                         </ScrollView>
                       </View>
                     )}
-                  </View></View>
+                  </View>
                 </Animated.View>
               </View>
             </Modal>

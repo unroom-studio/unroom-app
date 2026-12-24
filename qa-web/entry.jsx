@@ -6,7 +6,7 @@ import {AugustEnd} from '../AugustEnd'
 import {fresh} from '../GameTypes'
 import progress from './progress.cjs'
 function App(){
- const [page,set]=useState('menu'),[initial,seed]=useState(),[seconds,time]=useState(0)
+ const [page,set]=useState(typeof location!=='undefined'&&new URLSearchParams(location.search).has('play')?'start':'menu'),[initial,seed]=useState(),[seconds,time]=useState(0)
  const current=useRef(null),practice=useRef(false)
  const [error,warn]=useState(false)
  function save(p, restart=false){

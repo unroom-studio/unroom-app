@@ -29,7 +29,7 @@ const pictures = {
   tea: require("./tea.jpg"),
   table: require("./table.jpg"),
   yard: require("./aug31/dayYard.jpg"),
-  shed: require("./shed.jpg"),
+  shed: require("./aug31/dayShed.jpg"),
   market: require("./aug31/market.jpg"),
   bench: require("./bench.jpg"),
   road: require("./road.jpg"),

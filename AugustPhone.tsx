@@ -1,3 +1,4 @@
+import { AugustDevice } from "./AugustDevice";
 import React, { useRef, useState } from "react";
 import {
   View,
@@ -41,7 +42,7 @@ const colors = [
   "#3c83ac",
 ];
 export function AugustPhone({ p, mark, close }: Props) {
-  const [page, go] = useState("홈"),
+  const [page, go] = useState(p.room==="문자함"?"메시지":"홈"),
     [draft, choose] = useState(-1),
     [calling, call] = useState(""),
     [tab, tabs] = useState("연락처");
@@ -74,6 +75,7 @@ export function AugustPhone({ p, mark, close }: Props) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      {...(label==="×" && p.room==="문자함"?{accessibilityLabel:"닫기"}:{})}
       style={{ paddingHorizontal: 14, minHeight: 48, justifyContent: "center" }}
       onPress={fn}
     >
@@ -83,30 +85,7 @@ export function AugustPhone({ p, mark, close }: Props) {
   const current = places[p.room],
     photo = "photo:" + p.room;
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: "#101113",
-        padding: 9,
-        borderColor: "#65676a",
-        borderWidth: 2,
-        borderRadius: 24,
-        overflow: "hidden",
-      }}
-    >
-      <View
-        style={{
-          flexDirection: "row",
-          justifyContent: "space-between",
-          padding: 7,
-        }}
-      >
-        {["SKT   3G", now, "◢   86%  ▮"].map((x) => (
-          <Text key={x} style={{ color: "#f6f6f6", fontSize: 13 }}>
-            {x}
-          </Text>
-        ))}
-      </View>
+    <AugustDevice now={now} close={close}>
       <View style={{ flex: 1, backgroundColor: "#faf7ec" }}>
         {page !== "홈" && (
           <LinearGradient
@@ -131,7 +110,7 @@ export function AugustPhone({ p, mark, close }: Props) {
             {key("×", () => {
               call("");
               choose(-1);
-              go("홈");
+              if(p.room==="문자함") close(); else go("홈");
             })}
           </LinearGradient>
         )}
@@ -554,22 +533,6 @@ export function AugustPhone({ p, mark, close }: Props) {
           </View>
         )}
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="휴대폰 내려놓기"
-        onPress={close}
-        style={{ height: 44, alignItems: "center", justifyContent: "center" }}
-      >
-        <View
-          style={{
-            width: 80,
-            height: 24,
-            borderColor: "#afaead",
-            borderWidth: 2,
-            borderRadius: 16,
-          }}
-        />
-      </Pressable>
-    </View>
+    </AugustDevice>
   );
 }

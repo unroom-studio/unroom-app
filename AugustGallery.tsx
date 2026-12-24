@@ -3,10 +3,10 @@ import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { diaryPhotos } from "./August";
 import type { Progress } from "./GameTypes";
 export const places: Record<string, number> = {
-  "작은 방": require("./morning.jpg"),
-  주방: require("./table.jpg"),
-  마당: require("./yard.jpg"),
-  창고: require("./shed.jpg"),
+  "작은 방": require("./aug31/dayroom.jpg"),
+  주방: require("./aug31/daykitchen.jpg"),
+  마당: require("./aug31/dayYard.jpg"),
+  창고: require("./aug31/dayShed.jpg"),
   우리슈퍼: require("./aug31/shop.jpg"),
   점심: require("./aug31/lunch.jpg"),
   "학교 가는 길": require("./aug31/roadkid.jpg"),
