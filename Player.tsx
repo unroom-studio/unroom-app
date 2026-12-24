@@ -20,20 +20,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { GameProps, fresh } from "./GameTypes";
 import { Action, Story, step } from "./Story";
-// 사진과 터치 지점에 같은 배율을 적용한다. 화면 가장자리의 물건도 누를 수 있어야 한다.
-export function sceneFrame(width: number, height: number, ratio: number, actions: Action[]) {
-  let w = Math.max(width, height * ratio);
-  for (const { spot } of actions) {
-    if (!spot) continue;
-    const dx = Math.abs(spot[0] - 50), dy = Math.abs(spot[1] - 50);
-    if (dx) w = Math.min(w, Math.max(1, width - 48) * 50 / dx);
-    if (dy) w = Math.min(w, Math.max(1, height - 48) * 50 * ratio / dy);
-  }
-  // 과도한 확대를 피하고, 원본의 중앙 80% 이상을 남긴다.
-  w = Math.min(w, 1.25 * width, 1.25 * height * ratio);
-  const h = w / ratio;
-  return { width: w, height: h, left: (width-w)/2, top: (height-h)/2 };
-}
+import { design, sceneFrame } from "./SceneLayout";
+export { sceneFrame } from "./SceneLayout";
 
 export function Player({
   story,
@@ -166,7 +154,7 @@ export function Player({
           ? pressed
             ? "#252021"
             : sc.tone
-              ? "#143832ed"
+              ? "#10231fb3"
               : "#49252ced"
           : pressed
             ? "#dfbf99"
@@ -207,7 +195,8 @@ export function Player({
   const shade = sc.tone ? "#0b211e" : "#32141b";
   const menu = () => open("메뉴");
   const fitSpots = !!sc.tone && sc.actions.some((a) => a.spot);
-  const [area, measure] = useState({width: 0, height: 0});
+  const [area, measure] = useState({width: 0, height: 0, y: 0, x: 0});
+  const [screen, resize] = useState(design.height as number);
   const [photo, setPhoto] = useState<{source: number; ratio: number}>();
   useEffect(() => {
     if (!fitSpots || !Image) return;
@@ -223,7 +212,7 @@ export function Player({
     return () => { active = false; };
   }, [fitSpots, sc.art]);
   const frame = fitSpots && area.width && area.height && photo?.source === sc.art
-    ? sceneFrame(area.width, area.height, photo.ratio, sc.actions) : undefined;
+    ? sceneFrame(area.width, area.height, photo.ratio, sc.actions, area.y, Math.max(0, screen - area.height - area.y)) : undefined;
   if (film.length) {
     const [image, line] = film[0];
     return (
@@ -255,10 +244,11 @@ export function Player({
     );
   }
   return (
-    <Animated.View style={{ flex: 1, transform: [{ translateX: shake }] }}>
+    <Animated.View onLayout={e => resize(e.nativeEvent.layout.height)}
+      style={{ flex: 1, overflow: "hidden", transform: [{ translateX: shake }] }}>
       <ImageBackground
         source={
-          fitSpots
+          frame
             ? undefined
             : p.room === "여행 가방"
               ? cases[p.flags.pack || 0]
@@ -267,10 +257,14 @@ export function Player({
         style={{ flex: 1, backgroundColor: shade }}
         resizeMode="cover"
       >
+        {frame && (
+          <Image pointerEvents="none" source={sc.art} resizeMode="contain"
+            style={{ position: "absolute", ...frame, left: frame.left + area.x, top: frame.top + area.y }} />
+        )}
         <StatusBar style="light" />
         <LinearGradient
           style={{ flex: 1 }}
-          colors={[
+          colors={sc.tone ? ["#00000075","#00000010","#00000000","#07141088","#071410e6"] : [
             shade + "ed",
             shade + "38",
             shade + "00",
@@ -285,6 +279,7 @@ export function Player({
                 flexDirection: "row",
                 alignItems: "center",
                 paddingHorizontal: 16,
+                minHeight: sc.tone ? 54 : undefined,
               }}
             >
               <Pressable
@@ -302,10 +297,11 @@ export function Player({
                   textAlign: "center",
                   fontSize: 17,
                   fontWeight: "600",
+                  textShadowColor: "#000", textShadowRadius: 5,
                 }}
               >
                 {sc.title}
-                {sc.tone ? "   " + clock(p) : ""}
+                {sc.tone && <Text style={{ fontSize: 13 }}>{"\n"}{clock(p)}</Text>}
               </Text>
               <Pressable
                 accessibilityRole="button"
@@ -319,25 +315,6 @@ export function Player({
             <View style={{ flex: 1, overflow: "hidden" }}
               onLayout={fitSpots ? e => measure(e.nativeEvent.layout) : undefined}>
               <View style={frame ? {position: "absolute", ...frame} : {flex: 1}}>
-              {fitSpots && (
-                <ImageBackground
-                  source={sc.art}
-                  resizeMode="contain"
-                  style={{
-                    position: "absolute",
-                    left: 0,
-                    right: 0,
-                    top: 0,
-                    bottom: 0,
-                  }}
-                >
-                  <LinearGradient
-                    colors={[shade, shade + "00", shade + "00", shade]}
-                    locations={[0, 0.09, 0.9, 1]}
-                    style={{ flex: 1 }}
-                  />
-                </ImageBackground>
-              )}
               {sc.actions.map(
                 (a) =>
                   a.spot && (
@@ -350,9 +327,9 @@ export function Player({
                         position: "absolute",
                         top: (a.spot[1] + "%") as any,
                         left: (a.spot[0] + "%") as any,
-                        margin: -24,
-                        width: 48,
-                        height: 48,
+                        margin: -design.target / 2,
+                        width: design.target,
+                        height: design.target,
                         justifyContent: "center",
                         alignItems: "center",
                       }}
@@ -385,9 +362,9 @@ export function Player({
             </View>
             <View
               style={{
-                backgroundColor: shade + "90",
+                backgroundColor: sc.tone ? "transparent" : shade + "90",
                 marginHorizontal: 12,
-                padding: 17,
+                padding: sc.tone ? 9 : 17,
                 borderRadius: 20,
                 maxHeight: "42%",
               }}
