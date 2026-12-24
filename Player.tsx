@@ -1,3 +1,5 @@
+import {AugustPhone} from "./AugustPhone";
+import {clock,morningMessage} from "./August";
 import {cutsFor, cases, Still} from "./SummerCuts";
 import { useSession } from "./Session";
 import { LinearGradient } from "expo-linear-gradient";
@@ -27,6 +29,8 @@ export function Player({
     [panel, open] = useState(""),
     [lock, inspect] = useState<Action>(),
     [digits, dial] = useState("0000");
+  const [phone,showPhone]=useState(false);
+  const startY=useRef(0);
   const [film,play] = useState<Still[]>([]);
   const [ready,setReady] = useState(false);
   useEffect(()=>{
@@ -43,6 +47,12 @@ export function Player({
     sc.tone ? "summer" : "sugar",
     panel === "메뉴" || panel === "힌트",
   );
+  const notified=useRef(false);
+  useEffect(()=>{
+    if(first!=="작은 방"||props.initial||notified.current)return;
+    notified.current=true;
+    cue("call");
+  },[]);
   const sheet = useRef<React.ElementRef<typeof ScrollView>>(null);
   useEffect(() => {
     save(p);
@@ -50,12 +60,13 @@ export function Player({
   }, [p]);
   useEffect(() => {
     let b = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (lock) inspect(undefined);
+      if(phone)showPhone(false);
+      else if (lock) inspect(undefined);
       else open(panel ? "" : "메뉴");
       return true;
     });
     return () => b.remove();
-  }, [panel, lock]);
+  }, [panel, lock, phone]);
   const [lockedScreen, setLockedScreen] = useState(true);
   const failures = useRef(0);
   const [cooldown, setCooldown] = useState(0);
@@ -65,6 +76,7 @@ export function Player({
     return () => clearTimeout(timer);
   }, [cooldown]);
   function act(a: Action) {
+    if(sc.tone && a.label==="휴대폰" && p.flags.read){showPhone(true);return}
     if (a.digits && lock && cooldown) return;
     if (a.finish) {
       finish(a.finish);
@@ -224,7 +236,7 @@ export function Player({
                   fontWeight: "600",
                 }}
               >
-                {sc.title}
+                {sc.title}{sc.tone?"   "+clock(p):""}
               </Text>
               <Pressable
                 accessibilityRole="button"
@@ -346,6 +358,10 @@ export function Player({
                 paddingVertical: 6,
               }}
             >
+              {sc.tone&&p.flags.read&&<Pressable accessibilityRole="button" accessibilityLabel="휴대폰 열기" onPress={()=>showPhone(true)} style={{flex:1,minWidth:48,alignItems:"center",paddingVertical:10,gap:5}}>
+              <Ionicons name="phone-portrait-outline" color="#ffecd3" size={21}/>
+              <Text style={{color:"#ffecd3",fontSize:14}}>휴대폰</Text>
+              </Pressable>}
               {(["기록", "힌트", "조사", "소지품"] as const).map((k) =>
                 k === "조사" && !sc.actions.some((a) => a.spot) ? null : (
                   <Pressable
@@ -389,6 +405,11 @@ export function Player({
                 ),
               )}
             </View>
+            {phone&&<Modal transparent animationType="fade" visible onRequestClose={()=>showPhone(false)}>
+              <SafeAreaView style={{flex:1,padding:14,backgroundColor:"#0b191990"}}>
+              <AugustPhone p={p} close={()=>showPhone(false)} mark={patch=>update(old=>({...old,flags:{...old.flags,...patch}}))}/>
+              </SafeAreaView>
+            </Modal>}
             <Modal
               transparent
               animationType="fade"
@@ -465,6 +486,8 @@ export function Player({
                           <Pressable
                             accessibilityRole="button"
                             accessibilityLabel="암호 입력"
+                            onTouchStart={e=>{startY.current=e.nativeEvent.pageY}}
+                            onTouchEnd={e=>{if(startY.current-e.nativeEvent.pageY>32)setLockedScreen(false)}}
                             onPress={() => {
                               cue("tap");
                               setLockedScreen(false);
@@ -490,9 +513,14 @@ export function Player({
                                 09:12
                               </Text>
                             </View>
+                            <View style={{padding:14,borderRadius:6,backgroundColor:"#152331ed",width:"91%",gap:8}}>
+                              <Text style={{color:"#c3ddef",fontSize:13}}>새 문자메시지 (1)　　 오전 9:12</Text>
+                              <Text style={{color:"white",fontWeight:"bold"}}>엄마</Text>
+                              <Text style={{color:"white",lineHeight:20}}>{morningMessage}</Text>
+                            </View>
                             <View style={{ alignItems: "center", gap: 12 }}>
                               <Text style={{ color: "white" }}>
-                                탭하여 잠금 해제
+                                위로 쓸어올려 열기
                               </Text>
                               <View
                                 style={{
