@@ -1,4 +1,4 @@
-import {AugustEnd} from "./AugustEnd";
+import { AugustEnd } from "./AugustEnd";
 import { DeviceCheck } from "./DeviceCheck";
 import { duration as formatElapsed } from "./Session";
 import { useAudioPlayer } from "expo-audio";
@@ -29,7 +29,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { catalog } from "./catalog";
 import { empty, Profile, Theme } from "./GameTypes";
 
-import type {Progress} from "./GameTypes";
+import type { Progress } from "./GameTypes";
 const deviceTest = process.env.EXPO_PUBLIC_DEVICE_TEST === "1";
 const defaults = {
   mode: "시스템",
@@ -50,7 +50,7 @@ export default function App() {
   );
 }
 function Shell() {
-  const summerSnapshot=useRef<Progress|undefined>(undefined);
+  const summerSnapshot = useRef<Progress | undefined>(undefined);
   const [reduceMotion, setReduceMotion] = useState(false);
   useEffect(() => {
     if (!AccessibilityInfo?.isReduceMotionEnabled) return;
@@ -1210,7 +1210,18 @@ function Shell() {
         {error && button("다시 읽기", () => void load(uid))}
       </SafeAreaView>
     );
-  if(page==="플레이 완료" && recent?.id==="summer")return <AugustEnd snapshot={summerSnapshot.current} seconds={recent.elapsed??0} home={home} replay={()=>{continueGame(false);route(["홈","프롤로그"])}}/>;
+  if (page === "플레이 완료" && recent?.id === "summer")
+    return (
+      <AugustEnd
+        snapshot={summerSnapshot.current}
+        seconds={recent.elapsed ?? 0}
+        home={home}
+        replay={() => {
+          continueGame(false);
+          route(["홈", "프롤로그"]);
+        }}
+      />
+    );
   if (page === "프롤로그")
     return (
       <Prologue
@@ -1245,7 +1256,8 @@ function Shell() {
         motion={settings.motion && !reduceMotion}
         save={(p) => change({ saves: { ...latest.current.saves, [id]: p } })}
         finish={(ending, elapsed) => {
-          if(id==="summer")summerSnapshot.current=latest.current.saves[id];
+          if (id === "summer")
+            summerSnapshot.current = latest.current.saves[id];
           const saves = { ...latest.current.saves };
           delete saves[id];
           change({
