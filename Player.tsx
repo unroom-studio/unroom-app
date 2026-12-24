@@ -196,6 +196,7 @@ export function Player({
   );
   const shade = sc.tone ? "#0b211e" : "#32141b";
   const menu = () => open("메뉴");
+  const room = !!sc.tone && p.room === "작은 방";
   const fitSpots = !!sc.tone && sc.actions.some((a) => a.spot);
   const [area, measure] = useState({width: 0, height: 0, y: 0, x: 0});
   const [screen, resize] = useState(design.height as number);
@@ -260,8 +261,12 @@ export function Player({
         resizeMode="cover"
       >
         {frame && (
-          <Image pointerEvents="none" source={sc.art} resizeMode="contain"
-            style={{ position: "absolute", ...frame, left: frame.left + area.x, top: frame.top + area.y }} />
+          <ImageBackground pointerEvents="none" source={sc.art} resizeMode="contain"
+            style={{ position: "absolute", ...frame, left: frame.left + area.x, top: frame.top + area.y }}>
+            <LinearGradient style={{flex: 1}}
+              colors={[shade, shade+"00", shade+"00", shade]}
+              locations={[0, 0.07, 0.87, 1]} />
+          </ImageBackground>
         )}
         <StatusBar style="light" />
         <LinearGradient
@@ -361,17 +366,29 @@ export function Player({
                   ),
               )}
               </View>
+              {room && !note && sc.actions.filter(a => !a.spot).map(a => {
+                const left = a.label === "선풍기";
+                return <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label}
+                  onPress={() => act(a)}
+                  style={{position: "absolute", top: "49%", ...(left ? {left: 6} : {right: 6}),
+                    minWidth: 52, minHeight: 56, alignItems: "center", justifyContent: "center"}}>
+                  <Text style={{color: "white", fontSize: 14, fontWeight: "600", textAlign:"center",
+                    textShadowColor:"#000", textShadowRadius:5, lineHeight:22}}>
+                    {left ? "〈" : "〉"}{"\n"}{a.label}
+                  </Text>
+                </Pressable>
+              })}
             </View>
             <View
               style={{
                 backgroundColor: sc.tone ? "transparent" : shade + "90",
                 marginHorizontal: 12,
-                padding: sc.tone ? 9 : 17,
+                padding: room ? 4 : sc.tone ? 9 : 17,
                 borderRadius: 20,
                 maxHeight: "42%",
               }}
             >
-              <ScrollView ref={sheet} contentContainerStyle={{ gap: 12 }}>
+              <ScrollView ref={sheet} contentContainerStyle={{ gap: room && !note ? 0 : 12 }}>
                 <Text
                   style={{
                     textAlign: "center",
@@ -382,7 +399,7 @@ export function Player({
                     textShadowRadius: 5,
                   }}
                 >
-                  {note || sc.text}
+                  {note || (room ? (p.flags.read ? "창문 너머로 매미 소리가 들린다." : sc.text.split("\n").pop()) : sc.text)}
                 </Text>
                 <View
                   style={{
@@ -394,7 +411,7 @@ export function Player({
                 >
                   {note
                     ? btn("확인", () => say(""))
-                    : sc.actions
+                    : room ? null : sc.actions
                         .filter((a) => !a.spot)
                         .map((a) =>
                           btn(a.label, () => act(a), undefined, true),
@@ -406,7 +423,7 @@ export function Player({
               style={{
                 flexDirection: "row",
                 justifyContent: "space-around",
-                paddingVertical: 6,
+                paddingVertical: room ? 1 : 6,
               }}
             >
               {sc.tone && p.flags.read && (
@@ -418,7 +435,7 @@ export function Player({
                     flex: 1,
                     minWidth: 48,
                     alignItems: "center",
-                    paddingVertical: 10,
+                    paddingVertical: room ? 3 : 10,
                     gap: 5,
                   }}
                 >
@@ -442,7 +459,7 @@ export function Player({
                       minHeight: 48,
                       alignItems: "center",
                       gap: 5,
-                      paddingVertical: 10,
+                      paddingVertical: room ? 3 : 10,
                     }}
                     onPress={() => open(k)}
                   >
@@ -526,11 +543,11 @@ export function Player({
                   }}
                 >
                   <View onLayout={e => { if (lock?.digits) setSpace(e.nativeEvent.layout); }}
-                    style={lock?.digits ? {flex: 1, justifyContent: "center"} : undefined}>
+                    style={lock?.digits ? {flex: 1, justifyContent: "center"} : {maxHeight: "100%"}}>
                   <View style={lock?.digits ? {
                     ...device, alignSelf: "center", backgroundColor: "#101113",
                     borderRadius: 28, borderColor: "#65676a", borderWidth: 2,
-                    paddingHorizontal: 9, paddingVertical: device.height < 520 ? 14 : 32,
+                    paddingHorizontal: 9, paddingVertical: device.height < 590 ? 14 : 32,
                     overflow: "hidden",
                   } : {maxHeight: "90%"}}>
                     {lock?.digits && lockedScreen ? (
@@ -600,7 +617,7 @@ export function Player({
                                 padding: 14,
                                 borderRadius: 6,
                                 backgroundColor: "#152331ed",
-                                width: "91%",
+                                width: "95%",
                                 gap: 8,
                               }}
                             >
@@ -642,7 +659,7 @@ export function Player({
                           borderRadius: 22,
                         }}
                       >
-                        <ScrollView contentContainerStyle={{ gap: 14 }}>
+                        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: lock?.digits && device.height < 590 ? 6 : 14 }}>
                           {lock?.digits ? (
                             <ImageBackground source={require("./august.jpg")}>
                               <View
