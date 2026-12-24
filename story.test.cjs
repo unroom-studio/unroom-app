@@ -107,14 +107,7 @@ for (const [last, title] of [
   });
 }
 const { summerStory } = require("./Summer.tsx");
-const snackNames = [
-  "유리병",
-  "포도맛",
-  "슬러시",
-  "바나나",
-  "과일",
-  "아이스크림",
-];
+const snackNames = ["칠성","포도바","블루","바나나","후르츠","월드콘"];
 for (const [i, order] of ["012", "021", "102", "120", "201", "210"].entries()) {
   test("8월 31일 · " + order + " · " + snackNames[i], () => {
     const x = play(summerStory, "작은 방");
@@ -155,7 +148,7 @@ for (const [i, order] of ["012", "021", "102", "120", "201", "210"].entries()) {
       "공기",
       "K-27",
       "마당",
-      "슈퍼",
+      "슈퍼", "가게 안",
       "대파",
       "두부",
       "두부",
@@ -163,19 +156,12 @@ for (const [i, order] of ["012", "021", "102", "120", "201", "210"].entries()) {
     assert.ok(!x.scene().actions.some((a) => a.label.startsWith("계산대")));
     x.tap(
       ...order.split("").map((k) => ["두부", "콩나물", "달걀"][k]),
-      "계산대",
+      "계산대", "계산하기",
       snackNames[i],
     );
     assert.equal(x.state.flags.snack, i);
     x.tap(
-      "평상",
-      "문자",
-      "운동장",
-      "큰 나무",
-      "논길",
-      "우체통",
-      "운동장",
-      "큰 나무",
+      "평상","집으로","문자","운동장","문자 확인","접어 둔 지도","학교 뒤로","빨간 우체통","느티나무","작은 다리",
       "둥근 돌",
       "낮게",
       "납작한 돌",
