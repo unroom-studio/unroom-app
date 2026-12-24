@@ -21,6 +21,7 @@ const native = {
     Animated: { Value: class {}, View: "AnimatedView" },
     AppState: events,
     BackHandler: events,
+    Image: "Image",
     ImageBackground: "ImageBackground",
     View: "View",
     Pressable: "Pressable",
@@ -43,7 +44,7 @@ for (const ext of [".tsx", ".ts"])
     }).outputText;
     mod._compile(js, path);
   };
-for (const ext of [".jpg", ".wav"])
+for (const ext of [".jpg", ".png", ".wav"])
   require.extensions[ext] = (m, file) => {
     assert.ok(fs.statSync(file).size > 1024);
     m.exports = file;
@@ -280,10 +281,12 @@ test("8월 31일 · 휴대폰부터 앨범까지 화면 입력 및 이어하기"
   const ui = mount(t, require("./Summer.tsx").Summer);
   explore(
     ui,
+    "거실",
     "주방",
     "벽 달력",
     "지난달",
     "덮기",
+    "거실",
     "작은 방",
     "휴대폰",
     "암호 입력",
@@ -301,6 +304,7 @@ test("8월 31일 · 휴대폰부터 앨범까지 화면 입력 및 이어하기"
     "불꽃",
     "이불",
     "덮기",
+    "거실",
     "주방",
     "아침",
     "심부름",

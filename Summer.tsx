@@ -21,9 +21,14 @@ const pictures = {
   empty: require("./aug31/empty.jpg"),
 
   diary10: require("./aug31/stream.jpg"),
-  morning: require("./morning.jpg"),
+  morning: require("./aug31/dayroom.jpg"),
+  living: require("./aug31/dayLiving.jpg"),
+  kitchen: require("./aug31/daykitchen.jpg"),
+  july: require("./aug31/july.jpg"),
+  august: require("./aug31/augustCal.jpg"),
+  tea: require("./tea.jpg"),
   table: require("./table.jpg"),
-  yard: require("./yard.jpg"),
+  yard: require("./aug31/dayYard.jpg"),
   shed: require("./shed.jpg"),
   market: require("./aug31/market.jpg"),
   bench: require("./bench.jpg"),
@@ -91,29 +96,46 @@ export const summerStory: Story = (p) => {
     case "작은 방":
       return scene(
         "morning",
-        "8월 31일  오전 9:12\n머리맡의 휴대폰이 켜졌다.",
-        "휴대폰 뒷면에 쓴 말. ‘내 생일!!’ 주방 달력에 동그라미가 있었다.",
+        f.read ? "책상 위에 일기장이 펼쳐져 있다." :
+          f.birthday ? "생일을 찾았다. 휴대폰을 다시 열어 보자." :
+          f.birthHint ? "오른쪽 화살표를 눌러 거실로 가 보자." :
+          "머리맡의 휴대폰이 켜졌다.\n휴대폰 위 동그라미를 눌러 보자.",
+        "비밀번호는 내 생일이었지. 집 안을 둘러보자.",
         [
           pt(
             "휴대폰",
-            66,
-            86,
+            64.6,
+            89,
             f.read
               ? { next: "문자함" }
               : { code: "0721", digits: true, next: "문자함" },
           ),
           pt(
             "일기장",
-            83,
-            39,
+            78,
+            37,
             f.read
               ? { next: "방학 일기" }
               : { note: "엄마의 메시지부터 확인하자." },
           ),
-          go("주방", "주방"),
-          go("선풍기", "선풍기"),
+          pt("창문",34,22.5,{next:"창가"}),
+          go("거실","거실"),
         ],
       );
+    case "창가":
+      return scene("morning","창문 틈으로 더운 바람이 들어온다.","",[
+        go("방으로","작은 방"),go("선풍기","선풍기")]);
+    case "거실":
+      return scene("living", f.birthHint && !f.birthday
+        ? "생일을 적어 둔 달력이 어디 있더라?\n주방 쪽을 살펴보자."
+        : "주방에서 그릇을 내려놓는 소리가 들린다.",
+        "양옆 화살표를 누르면 다른 방으로 갈 수 있어.",[
+        go("작은 방","작은 방"),go("주방","주방"),
+        pt("TV 보기",46,35,{next:"거실 TV"})]);
+    case "거실 TV":
+      return scene("living","아침 방송이 흘러나온다.","",[pt("TV 끄기",46,35,{next:"거실"})]);
+    case "보리차":
+      return scene("tea","시원한 보리차 한 잔을 마셨다.","",[go("내려놓기","주방")]);
     case "선풍기":
       return scene("tallerFan", "이불 끝이 바람에 살짝 들썩인다.", "", [
         go("작은 방", "작은 방"),
@@ -134,12 +156,15 @@ export const summerStory: Story = (p) => {
       );
     case "주방":
       return scene(
-        "table",
-        "식탁 위에 아침상이 차려져 있다.",
+        "kitchen",
+        f.birthday && !f.read ? "거실을 지나 작은 방으로 돌아가자." :
+          f.birthHint && !f.birthday ? "벽에 달력이 걸려 있다. 지난달도 넘겨 보자." :
+          page === 4 ? "식탁 위에 아침상이 차려져 있다." : "할머니: 일기부터 마저 쓰고 와.\n밥은 그때 먹자.",
         "지난달 달력까지 넘겨 보자.",
         [
-          pt("벽 달력", 72, 20, { next: "달력" }),
-          go("작은 방", "작은 방"),
+          pt("벽 달력", 71, 19, { next: "달력" }),
+          pt("보리차", 83, 57, {next:"보리차"}),
+          go("거실","거실"),
           page === 4
             ? go("아침 먹기", "아침밥")
             : {
@@ -150,13 +175,13 @@ export const summerStory: Story = (p) => {
       );
     case "달력":
       return scene(
-        "table",
+        f.july ? "july" : "august",
         f.july ? "7월 21일  ◎ 우리 손주 생일" : "8월 31일  ◎ 딸 오는 날",
         "생일은 월과 일 두 자리씩.",
         [
           {
             label: f.july ? "다음 달" : "지난달",
-            set: { july: f.july ? 0 : 1 },
+            set: { july: f.july ? 0 : 1, birthday: 1 },
           },
           go("덮기", "주방"),
         ],
@@ -200,9 +225,9 @@ export const summerStory: Story = (p) => {
         "자전거에 올라타자 뒷바퀴가 푹 가라앉는다.",
         "뒷바퀴에 적힌 번호와 창고 열쇠를 비교하자.",
         [
-          pt("뒷바퀴", 40, 64, { next: "자전거" }),
-          pt("창고", 16, 34, { next: "창고" }),
-          pt("평상", 74, 68, { note: "햇살이 따뜻하다." }),
+          pt("뒷바퀴", 87, 51, { next: "자전거" }),
+          pt("창고", 15, 44, { next: "창고" }),
+          pt("심부름 쪽지", 50, 84, { note: "두부 한 모, 콩나물 한 봉지, 달걀 열 개." }),
           ...(f.air && f.free ? [go("슈퍼로", "우리슈퍼")] : []),
         ],
       );
