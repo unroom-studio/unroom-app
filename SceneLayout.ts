@@ -32,7 +32,6 @@ export function sceneFrame(
 // 390×844 시안의 본체가 차지하던 비율을 앱 기준으로 환산한다.
 // 높이가 짧으면 본체를 찌그러뜨리지 않고 안쪽 내용을 스크롤한다.
 export function phoneBounds(width: number, height: number) {
-  const scale = Math.min(1, width / design.width, height / design.height);
-  const w = Math.min(width, Math.max(280, 371 * scale));
-  return { width: w, height: Math.min(height, w * 690 / 360) };
+  const w = Math.min(372, width, height * 372 / 712);
+  return { width: w, height: w * 712 / 372 };
 }
