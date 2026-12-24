@@ -781,3 +781,21 @@ test("탐색 사진의 비율과 터치 범위를 작은 화면과 큰 화면에
     }
   }
 });
+
+test("8월 31일 · 화면 전체에 맞추고 상하단 조작 영역을 제외한 곳에 물건 배치", () => {
+  const {sceneFrame, phoneBounds, design} = require("./SceneLayout.ts");
+  assert.deepEqual([design.width,design.height],[402,874]);
+  for (const [w,h] of [[320,568],[353,585],[390,844],[402,874],[430,932],[844,390]]) {
+    const phone = phoneBounds(w-40,h-40);
+    assert.ok(phone.width<=w-40 && phone.height<=h-40);
+    const actions = [{spot:[66,86]}, {spot:[83,39]}];
+    const height=h-54-172;
+    const r=sceneFrame(w,height,3/7,actions,54,172);
+    assert.ok(Math.abs(r.width/r.height-3/7)<0.00001);
+    for (const {spot:[x,y]} of actions) {
+      const cx=r.left+r.width*x/100, cy=r.top+r.height*y/100;
+      assert.ok(cx>=23.99 && cx<=w-23.99 && cy>=23.99 && cy<=height-23.99);
+    }
+    if (w===402) assert.ok(r.width>=w);
+  }
+});
