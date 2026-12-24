@@ -9,6 +9,7 @@ import {
   Animated,
   BackHandler,
   ImageBackground,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -19,6 +20,21 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { GameProps, fresh } from "./GameTypes";
 import { Action, Story, step } from "./Story";
+// 사진과 터치 지점에 같은 배율을 적용한다. 화면 가장자리의 물건도 누를 수 있어야 한다.
+export function sceneFrame(width: number, height: number, ratio: number, actions: Action[]) {
+  let w = Math.max(width, height * ratio);
+  for (const { spot } of actions) {
+    if (!spot) continue;
+    const dx = Math.abs(spot[0] - 50), dy = Math.abs(spot[1] - 50);
+    if (dx) w = Math.min(w, Math.max(1, width - 48) * 50 / dx);
+    if (dy) w = Math.min(w, Math.max(1, height - 48) * 50 * ratio / dy);
+  }
+  // 과도한 확대를 피하고, 원본의 중앙 80% 이상을 남긴다.
+  w = Math.min(w, 1.25 * width, 1.25 * height * ratio);
+  const h = w / ratio;
+  return { width: w, height: h, left: (width-w)/2, top: (height-h)/2 };
+}
+
 export function Player({
   story,
   first,
@@ -191,6 +207,23 @@ export function Player({
   const shade = sc.tone ? "#0b211e" : "#32141b";
   const menu = () => open("메뉴");
   const fitSpots = !!sc.tone && sc.actions.some((a) => a.spot);
+  const [area, measure] = useState({width: 0, height: 0});
+  const [photo, setPhoto] = useState<{source: number; ratio: number}>();
+  useEffect(() => {
+    if (!fitSpots || !Image) return;
+    let active = true;
+    const done = (w: number, h: number) => {
+      if (active && w > 0 && h > 0) setPhoto({source: sc.art, ratio: w / h});
+    };
+    if (typeof sc.art === "string") Image.getSize(sc.art, done);
+    else {
+      const asset = Image.resolveAssetSource(sc.art);
+      if (asset?.width && asset.height) done(asset.width, asset.height);
+    }
+    return () => { active = false; };
+  }, [fitSpots, sc.art]);
+  const frame = fitSpots && area.width && area.height && photo?.source === sc.art
+    ? sceneFrame(area.width, area.height, photo.ratio, sc.actions) : undefined;
   if (film.length) {
     const [image, line] = film[0];
     return (
@@ -283,11 +316,13 @@ export function Player({
                 <Ionicons name="settings-outline" color="#fff8ee" size={23} />
               </Pressable>
             </View>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, overflow: "hidden" }}
+              onLayout={fitSpots ? e => measure(e.nativeEvent.layout) : undefined}>
+              <View style={frame ? {position: "absolute", ...frame} : {flex: 1}}>
               {fitSpots && (
                 <ImageBackground
                   source={sc.art}
-                  resizeMode="stretch"
+                  resizeMode="contain"
                   style={{
                     position: "absolute",
                     left: 0,
@@ -346,6 +381,7 @@ export function Player({
                     </Pressable>
                   ),
               )}
+              </View>
             </View>
             <View
               style={{

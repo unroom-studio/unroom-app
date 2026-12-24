@@ -766,3 +766,18 @@ test("아이폰 체험 화면 · 음원 10개, 정지, 진동 3종", async (t) =
     await tap(name);
   assert.deepEqual(events.slice(-4), ["stop", "selection", "medium", "heavy"]);
 });
+
+test("탐색 사진의 비율과 터치 범위를 작은 화면과 큰 화면에서 유지한다", () => {
+  const {sceneFrame} = require("./Player.tsx");
+  const actions = [{spot:[66,86]}, {spot:[83,39]}, {spot:[90,18]}];
+  for (const [w,h] of [[353,338],[320,224],[390,540],[430,670],[490,320]]) {
+    for (const ratio of [768/1792, 390/844, 1, 1.5]) {
+      const frame = sceneFrame(w,h,ratio,actions);
+      assert.ok(Math.abs(frame.width/frame.height-ratio)<1e-8);
+      for (const {spot:[x,y]} of actions) {
+        const cx = frame.left + x*frame.width/100, cy = frame.top + y*frame.height/100;
+        assert.ok(cx >= 23.99 && cx <= w-23.99 && cy >= 23.99 && cy <= h-23.99);
+      }
+    }
+  }
+});
