@@ -107,9 +107,10 @@ export const summerStory: Story = (p) => {
               ? { next: "방학 일기" }
               : { note: "엄마의 메시지부터 확인하자." },
           ),
-          go("주방", "주방"),
+          go("주방", "주방"),go("선풍기","선풍기"),
         ],
       );
+    case "선풍기":return scene("tallerFan","이불 끝이 바람에 살짝 들썩인다.","",[go("작은 방","작은 방")]);
     case "문자함":
       return scene(
         "morning",
@@ -298,7 +299,7 @@ export const summerStory: Story = (p) => {
       return scene("school",f.school?"학교 뒤로 난 길이 보인다.":"친구들 문자를 먼저 확인하자.","친구가 그려 준 지도를 보자.",[
       f.school?pt("접어 둔 지도",49,69,{next:"종이 지도",give:"종이 지도"}):{label:"문자 확인",set:{school:1},note:"민준: 우리 너무 더워서 개울로 먼저 왔어 ㅋㅋ\n지우: 학교 뒤로 와. 저번에 그려 준 지도 있잖아."},
       go("철봉","철봉")]);
-    case "철봉":return scene("kid","손바닥이 뜨끈하다.","",[go("내려오기","학교")]);
+    case "철봉":return scene("kid","손바닥이 뜨끈하다. 몇 초나 버틸 수 있을까?","",[go("내려오기","학교")]);
     case "종이 지도":return scene("worn","여러 번 접어서 모서리가 닳았다.","빨간 점선을 따라가자.",[go("학교 뒤로","골목"),go("접기","학교")]);
     case "골목":return scene("road",["세 갈래 길이 나왔다.","우체통을 지나니 두 길이 보인다.","나무 그늘 아래로 물소리가 들린다."][f.lane||0],"친구들 지도를 다시 보자.",[
       ...["빨간 우체통","느티나무","작은 다리"].map((label,i)=>({label,...(i===(f.lane||0)?i===2?{next:"냇가"}:{set:{lane:i+1}}:{note:"이쪽은 막다른 길이다."})})),go("지도 보기","종이 지도")]);
@@ -361,6 +362,7 @@ export const summerStory: Story = (p) => {
         "햇볕은 그대로인데 비가 쏟아진다.",
         "공사 안내에서 물이 차지 않은 길을 찾자.",
         [
+          {label:"하트 그리기",set:{heart:1}},
           pt("공사 안내", 54, 45, {
             note: "하천변 통행 금지 · 학교 담장을 따라 윗길로 우회하세요.",
           }),
@@ -385,7 +387,7 @@ export const summerStory: Story = (p) => {
     case "짐 챙기기": {
       const list = ["일기장", "사진봉투", "옷", "모자", "충전기", "세면도구"];
       return scene(
-        "evening",
+        "deskView",
         "가방 옆 준비물 목록\n" +
           list.map((i) => (has(i) ? "✓ " : "□ ") + i).join("  "),
         "방 안 다섯 곳에서 남은 물건을 찾자.",

@@ -1,3 +1,4 @@
+import {cutsFor, cases, Still} from "./SummerCuts";
 import { useSession } from "./Session";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -26,6 +27,13 @@ export function Player({
     [panel, open] = useState(""),
     [lock, inspect] = useState<Action>(),
     [digits, dial] = useState("0000");
+  const [film,play] = useState<Still[]>([]);
+  const [ready,setReady] = useState(false);
+  useEffect(()=>{
+    if(!film.length)return;
+    const timer=setTimeout(()=>{setReady(false);play(old=>old.slice(1))},ready?film[0][2]:3500);
+    return ()=>clearTimeout(timer);
+  },[film,ready]);
   const sc = story(p),
     ink = sc.tone || "#49271f",
     cream = sc.tone ? "#fffaee" : "#fff4e7";
@@ -84,6 +92,7 @@ export function Player({
       return;
     }
     cue(a.give || a.code ? "find" : "tap");
+    if(sc.tone && props.motion)play(cutsFor(p,a));
     update(result.p);
     say(result.note);
     inspect(undefined);
@@ -160,10 +169,20 @@ export function Player({
   );
   const shade = sc.tone ? "#0b211e" : "#32141b";
   const menu = () => open("메뉴");
+  if(film.length){
+    const [image,line]=film[0];
+    return <ImageBackground key={String(image)} source={image} onLoad={()=>setReady(true)} style={{flex:1,backgroundColor:"#14231e"}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="연출 건너뛰기" onPress={()=>{setReady(false);play([])}} style={{flex:1,justifyContent:"flex-end"}}>
+        <LinearGradient colors={["transparent","#07120dda"]} style={{paddingHorizontal:18,paddingVertical:94}}>
+          <Text style={{color:"white",textAlign:"center",fontSize:17}}>{line}</Text>
+        </LinearGradient>
+      </Pressable>
+    </ImageBackground>
+  }
   return (
     <Animated.View style={{ flex: 1, transform: [{ translateX: shake }] }}>
       <ImageBackground
-        source={p.room === "작은 방" ? undefined : sc.art}
+        source={p.room === "작은 방" ? undefined : p.room==="여행 가방"? cases[p.flags.pack||0]:sc.art}
         style={{ flex: 1, backgroundColor: shade }}
         resizeMode="cover"
       >
