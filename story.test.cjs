@@ -347,3 +347,33 @@ test("이어하기 시간과 추격 및 은신 상태 검증", () => {
     false,
   );
 });
+
+const {threads, todos, contacts, replies} = require("./August.ts");
+test("아침 알림 두 줄과 비 오는 날 대화를 유지하고 저녁 통화는 문자로 넣지 않는다",()=>{
+ const p=fresh("차 안");
+ p.flags.called=1;
+ const m=threads(p).엄마;
+ assert.equal(m.length,4);
+ assert.match(m[0].body,/\n할머니 말씀 잘 듣고 있어~/);
+ assert.equal(m[m.length-1].body,"응 정류장에 있어.");
+ assert.deepEqual(contacts,["민준","엄마","지우","할머니"]);
+ for(const [reply,label] of replies.entries()){
+ p.flags.reply=reply;
+ assert.equal(threads(p)["동네 친구들"].at(-1).body,label);
+ assert.ok(todos(p).at(-1)[1]);
+ }
+});
+test("고양이는 얼굴과 앞발의 반응이 다르고 결제 상태에 맞춰 돌아간다",()=>{
+ for(const snack of [undefined,0,5]){
+ const p=fresh("평상의 고양이");p.flags.cat=1;
+ if(snack!==undefined)p.flags.snack=snack;
+ const [pet,paw,back]=summerStory(p).actions;
+ assert.notEqual(pet.set.cat,paw.set.cat);
+ assert.equal(back.next,snack===undefined?"우리슈퍼":"슈퍼 앞");
+ assert.match(summerStory(step(p,paw).p).text,/악수/);
+ }});
+test("문자를 읽기 전에는 지도 표시 안 함",()=>{
+ const p=fresh("학교");
+ assert.ok(!summerStory(p).actions.some(x=>x.label.includes("지도")));
+ assert.ok(summerStory(step(p,summerStory(p).actions[0]).p).actions.some(x=>x.label.includes("지도")));
+});
